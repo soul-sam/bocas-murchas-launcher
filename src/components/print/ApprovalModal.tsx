@@ -48,7 +48,6 @@ export function formatClock(iso: string | null | undefined): string {
 /** Motivos em texto, na ordem em que pesam. */
 export function approvalReasons(approval: PrintApproval): string[] {
   const out: string[] = []
-  if (approval.reasons.longJob) out.push('passa do limite de 10h')
   if (approval.reasons.night) {
     out.push(
       approval.etaNow

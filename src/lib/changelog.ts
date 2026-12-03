@@ -42,6 +42,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.0.2',
+    headline: 'Impressora: peça longa não precisa mais de autorização',
+    items: [
+      'Peça com mais de 10h entra direto na fila, agendada ou não. Só pede autorização do operador a peça que for imprimir durante o horário de silêncio.',
+      'Agendou pra amanhã cedo? A peça já entra na fila esperando o horário, sem pedido de autorização no meio.'
+    ]
+  },
+  {
     version: '2.0.1',
     headline: 'Launcher 2.0 — sobreposição mais leve',
     items: [
