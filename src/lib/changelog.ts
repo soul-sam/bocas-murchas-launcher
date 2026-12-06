@@ -42,6 +42,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.1.0',
+    headline: 'Impressora: operador local recoloca peça que deu errado',
+    items: [
+      'No Histórico, o operador local tem o botão "imprimir de novo" nas peças que falharam ou saíram da fila (por exemplo, com a impressora desligada).',
+      'A peça volta pra fila no nome de quem mandou, e as horas saem da cota dessa pessoa, não do operador. Ninguém precisa subir o arquivo de novo.'
+    ]
+  },
+  {
     version: '2.0.2',
     headline: 'Impressora: peça longa não precisa mais de autorização',
     items: [

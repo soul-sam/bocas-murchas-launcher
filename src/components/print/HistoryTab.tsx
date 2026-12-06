@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { History, Loader2 } from 'lucide-react'
+import { History, Loader2, RotateCcw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { formatSeconds, printApi, type PrintHistoryItem } from '@/lib/api-print'
 import { useAuth } from '@/lib/auth-context'
 import { cn } from '@/lib/utils'
@@ -10,11 +11,32 @@ import { cn } from '@/lib/utils'
  * Estourar a estimativa fica visível pro grupo: é a auditoria que resolve o
  * problema sozinha. A leitura é aberta a todo dono de propósito — fila que
  * se diz justa só é justa se dá pra conferir a conta.
+ *
+ * O operador local (a impressora fica na casa dele) recoloca daqui a peça que
+ * falhou ou saiu da fila — no nome e na cota do dono, sem pedir pro dono subir
+ * de novo.
  */
-export function HistoryTab() {
+export function HistoryTab({ canLocal = false }: { canLocal?: boolean }) {
   const { token } = useAuth()
   const [jobs, setJobs] = React.useState<PrintHistoryItem[] | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [busyId, setBusyId] = React.useState<string | null>(null)
+  const [requeued, setRequeued] = React.useState<Set<string>>(() => new Set())
+  const [note, setNote] = React.useState<{ ok: boolean; text: string } | null>(null)
+
+  async function requeue(job: PrintHistoryItem): Promise<void> {
+    setBusyId(job.id)
+    setNote(null)
+    try {
+      const res = await printApi.reprint(token, job.id, { forOwner: true })
+      setRequeued((prev) => new Set(prev).add(job.id))
+      setNote({ ok: true, text: `${job.title} (${job.owner.displayName}): ${res.message}` })
+    } catch (err) {
+      setNote({ ok: false, text: err instanceof Error ? err.message : 'Não deu pra recolocar' })
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   React.useEffect(() => {
     let alive = true
@@ -54,6 +76,7 @@ export function HistoryTab() {
       </div>
 
       {error && <p className="mb-3 text-xs text-destructive">{error}</p>}
+      {note && <p className={cn('mb-3 text-xs', note.ok ? 'text-acid-text' : 'text-destructive')}>{note.text}</p>}
 
       {jobs.length === 0 ? (
         <p className="text-xs text-muted-foreground">Nada impresso ainda.</p>
@@ -66,6 +89,7 @@ export function HistoryTab() {
               <th className="px-2 py-1 text-right">estimado</th>
               <th className="px-2 py-1 text-right">real</th>
               <th className="px-2 py-1 text-right">fim</th>
+              {canLocal && <th className="px-2 py-1" />}
             </tr>
           </thead>
           <tbody>
@@ -95,6 +119,30 @@ export function HistoryTab() {
                       ? new Date(job.finishedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
                       : '—'}
                   </td>
+                  {canLocal && (
+                    <td className="px-2 py-1 text-right">
+                      {canRequeue(job) &&
+                        (requeued.has(job.id) ? (
+                          <span className="text-acid-text">na fila</span>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-6 gap-1 px-2 text-[11px]"
+                            title="Põe a peça de volta na fila, no nome de quem mandou"
+                            disabled={busyId !== null}
+                            onClick={() => void requeue(job)}
+                          >
+                            {busyId === job.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <RotateCcw className="h-3 w-3" />
+                            )}
+                            imprimir de novo
+                          </Button>
+                        ))}
+                    </td>
+                  )}
                 </tr>
               )
             })}
@@ -103,6 +151,11 @@ export function HistoryTab() {
       )}
     </div>
   )
+}
+
+/** Só o que deu errado e ainda tem arquivo no servidor (guardado por 2 semanas). */
+function canRequeue(job: PrintHistoryItem): boolean {
+  return (job.status === 'failed' || job.status === 'cancelled') && job.reprintable !== false
 }
 
 function statusTone(status: string): string {

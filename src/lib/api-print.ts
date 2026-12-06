@@ -629,12 +629,15 @@ export const printApi = {
       body: JSON.stringify({ on })
     }),
 
-  /** "Quero uma igual": o mesmo arquivo, na SUA cota. */
-  reprint: (token: string | null, jobId: string) =>
+  /**
+   * "Quero uma igual": o mesmo arquivo, na SUA cota. Com `forOwner`, o operador
+   * local recoloca peça que falhou/saiu da fila no nome e na cota do dono.
+   */
+  reprint: (token: string | null, jobId: string, options: { forOwner?: boolean } = {}) =>
     request<{ message: string; jobId: string }>(`/print/jobs/${jobId}/reprint`, {
       method: 'POST',
       token,
-      body: '{}'
+      body: JSON.stringify(options.forOwner ? { forOwner: true } : {})
     }),
 
   /** "Tanto faz a cor": libera a peça travada por filamento diferente. */

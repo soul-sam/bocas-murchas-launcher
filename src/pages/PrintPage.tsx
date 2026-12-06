@@ -252,7 +252,7 @@ export function PrintPage() {
           </TabsContent>
 
           <TabsContent value="historico" className="mt-0 flex-none overflow-visible pt-0">
-            {tab === 'historico' && <HistoryTab />}
+            {tab === 'historico' && <HistoryTab canLocal={state.me.canLocal === true} />}
           </TabsContent>
         </Tabs>
       </main>
