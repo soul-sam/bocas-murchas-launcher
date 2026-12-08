@@ -214,7 +214,7 @@ export function PrintPage() {
 
               {/* Pedidos de autorização (todos, inclusive os "ver depois" da
                   camada global) — só quem opera decide. */}
-              {state.me.canOperate && <ApprovalList />}
+              {state.me.canLocal && <ApprovalList />}
 
               <QueueCard
                 queue={state.queue}

@@ -287,7 +287,8 @@ export function ApprovalButtons({
 
 export function ApprovalModal() {
   const { state } = usePrint()
-  const canOperate = !!state?.me.canOperate
+  // Só o operador local decide (07/12/2026); `print.operate` sozinho levaria 403.
+  const canOperate = !!state?.me.canLocal
   const { approvals, scheduleAt, reload } = useApprovals(canOperate)
   const { decide, busy, error } = useApprovalActions(reload)
 
