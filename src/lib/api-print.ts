@@ -140,7 +140,11 @@ export interface PrintQueueItem {
    */
   approval?: { status: string; longJob: boolean; night: boolean } | null
   /** Fixada no topo da fila por quem opera. Ausente em API velha. */
-  pinned?: { by: string; at: string } | null
+  pinned?: { by: string; at: string } | null  /**
+   * Pela projeção, passa da cota semanal do dono quando a vez chegar: fica na
+   * fila, mas trava na vez se ainda não couber. Ausente em API velha.
+   */
+  overQuota?: boolean
 }
 
 export interface PrintRunning {

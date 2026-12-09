@@ -1483,6 +1483,15 @@ function QueueCard({
                         )}
                       </div>
                     )}
+                    {/* Passa da cota da semana do dono: continua na fila, mas só
+                        imprime se couber quando a vez chegar. */}
+                    {job.overQuota && (
+                      <div className="mt-1">
+                        <span className="inline-flex items-center rounded-brutal border border-burn/40 bg-burn/10 px-1.5 py-0.5 text-[11px] text-burn">
+                          passa da cota
+                        </span>
+                      </div>
+                    )}
                     {/* Peça longa ou noturna: parada até alguém que opera decidir. */}
                     {job.approval?.status === 'pending' && (
                       <p className="text-[11.5px] text-burn">aguardando autorização do operador</p>
