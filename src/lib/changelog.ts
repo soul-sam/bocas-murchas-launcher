@@ -42,6 +42,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.4.0',
+    headline: 'Impressora: manda pra fila mesmo sem cota',
+    items: [
+      'Mandar peça pra fila não confere mais suas horas da semana, só o limite de peças na fila.',
+      'A cota é conferida quando chega a vez de imprimir. Se não couber, a peça espera e a de trás passa na frente.',
+      'Peça que vai passar da sua cota aparece na fila com a etiqueta "passa da cota".',
+      'Na virada de sexta, peça que não cabe mais na semana nova não é mais cancelada: ela continua na fila.',
+      'No celular, dá pra arrastar a peça pela alça pra mudar a ordem da fila.'
+    ]
+  },
+  {
     version: '2.3.0',
     headline: 'Impressora: nada sai depois das 22h sem o operador local',
     items: [
