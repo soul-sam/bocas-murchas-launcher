@@ -1,8 +1,8 @@
 import { BellRing, X } from 'lucide-react'
 import { NaFila } from '@/components/ui/filas'
 import { PendenciaCard } from './PendenciaCard'
-import { useLayout } from '@/lib/layout-context'
-import { usePendencias } from '@/lib/pendencias-context'
+import { useLocation } from 'react-router-dom'
+import { NOVIDADES_PATH, usePendencias } from '@/lib/pendencias-context'
 
 /**
  * "ENQUANTO VOCÊ ESTAVA FORA" — cartão no canto com o que o grupo espera.
@@ -19,10 +19,10 @@ const NO_CARTAO = 2
 
 export function PendenciasChegada() {
   const { items, chegadaAberta, fecharChegada, abrirPainel } = usePendencias()
-  const { pendenciasOpen } = useLayout()
+  const { pathname } = useLocation()
 
-  // Com o painel aberto o cartão seria a mesma lista duas vezes.
-  if (!chegadaAberta || pendenciasOpen || items.length === 0) return null
+  // Na página do sininho o cartão seria a mesma lista duas vezes.
+  if (!chegadaAberta || pathname === NOVIDADES_PATH || items.length === 0) return null
 
   const resto = items.length - NO_CARTAO
 

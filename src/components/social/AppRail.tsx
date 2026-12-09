@@ -32,7 +32,7 @@ import { useCargos } from '@/lib/cargos-context'
 import { useCosts } from '@/lib/costs-context'
 import { toqueLongo } from '@/lib/toque-longo'
 import { ArenaRail } from './ArenaRail'
-import { usePendencias } from '@/lib/pendencias-context'
+import { NOVIDADES_PATH, usePendencias } from '@/lib/pendencias-context'
 import { Hint } from '@/components/ui/tooltip'
 
 /**
@@ -194,8 +194,8 @@ export function AppRail() {
           só abrindo um painel com tudo dentro. Ver components/social/ArenaRail. */}
       <ArenaRail />
 
-      {/* O SINO: agenda sem resposta, enquete sem voto, clipe sem reação.
-          Embaixo da Arena porque abre painel na mesma coluna da direita. */}
+      {/* O SINO: página com as pendências (agenda, enquete, clipe) e o
+          histórico de atualizações do launcher (pages/NovidadesPage). */}
       <PendenciasRail />
 
       {/* Conversas abertas: os ícones acima e os botões abaixo ficam fixos;
@@ -340,36 +340,28 @@ export function AppRail() {
 
 /**
  * O sino das pendências. Vermelho com número quando há algo esperando
- * resposta; apagado quando não há. No celular só aparece com algo dentro —
- * a barra deitada não tem espaço pra um ícone que não diz nada.
+ * resposta; apagado quando não há.
  */
 function PendenciasRail() {
   const { count } = usePendencias()
-  const { isPhone, pendenciasOpen, togglePendencias, openPendencias } = useLayout()
+  const { isPhone } = useLayout()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const onSocial = pathname === '/'
 
-  if (isPhone && count === 0 && !pendenciasOpen) return null
-
-  const active = pendenciasOpen && onSocial
+  // Virou página (09/12/2026): pendências no topo e o histórico de
+  // atualizações embaixo. No celular aparece sempre — é a porta do histórico.
+  const active = pathname === NOVIDADES_PATH
   const Icon = count > 0 ? BellRing : Bell
-  const label = count === 0 ? 'Pendências' : count === 1 ? '1 pendência' : `${count} pendências`
+  const label = count === 0 ? 'Pendências e novidades' : count === 1 ? '1 pendência' : `${count} pendências`
 
-  const run = (): void => {
-    if (onSocial) togglePendencias()
-    else {
-      navigate('/')
-      openPendencias()
-    }
-  }
+  const run = (): void => navigate(NOVIDADES_PATH)
 
   return (
     <>
       {!isPhone && <span aria-hidden className="my-1 h-px w-8 shrink-0 bg-surface-raised" />}
       <Hint
         label={label}
-        description="Agenda sem resposta, enquete sem voto e clipe sem reação. Responde ali mesmo."
+        description="Agenda sem resposta, enquete sem voto e clipe sem reação, e o histórico de atualizações do launcher."
         side={isPhone ? 'top' : 'right'}
       >
         <button

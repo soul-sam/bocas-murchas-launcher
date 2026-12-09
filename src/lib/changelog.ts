@@ -27,8 +27,33 @@
  * correção de bug que não muda nada na tela.
  */
 
+/** Categorias do filtro do histórico (página do sininho). */
+export type ChangelogCategory = 'voz' | 'impressora' | 'jogos' | 'lingua'
+
+export const CHANGELOG_CATEGORIES: ReadonlyArray<{ id: ChangelogCategory | 'outros'; label: string }> = [
+  { id: 'voz', label: 'Voz e vídeo' },
+  { id: 'impressora', label: 'Impressora' },
+  { id: 'jogos', label: 'Jogos' },
+  { id: 'lingua', label: 'Língua Murcha' },
+  { id: 'outros', label: 'Outros' }
+]
+
+/** Entradas de uma categoria; `null` = todas. "outros" = sem categoria. */
+export function filterChangelog(
+  category: ChangelogCategory | 'outros' | null,
+  entries: readonly ChangelogEntry[] = CHANGELOG
+): ChangelogEntry[] {
+  if (!category) return [...entries]
+  if (category === 'outros') return entries.filter((entry) => !entry.categories?.length)
+  return entries.filter((entry) => entry.categories?.includes(category))
+}
+
 export interface ChangelogEntry {
   version: string
+  /** Dia da publicação (AAAA-MM-DD, hora de Brasília) — a data da tag. */
+  date: string
+  /** Filtro do histórico. Sem categoria = "Outros". */
+  categories?: ChangelogCategory[]
   /** Chamada curta. Aparece grande, embaixo do "Atualizado". */
   headline: string
   /** Uma linha por novidade. Sem markdown: a tela desenha a lista. */
@@ -42,7 +67,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.5.0',
+    date: '2026-12-09',
+    headline: 'O sininho virou página, com o histórico de atualizações',
+    items: [
+      'O sininho da barra da esquerda agora abre uma página inteira, como a Língua Murcha e o Salão de jogos.',
+      'No topo ficam as pendências: agenda sem resposta, enquete sem voto e clipe sem reação.',
+      'Embaixo, o histórico de todas as atualizações do launcher, da mais nova pra mais antiga, com a data e o que mudou em cada versão. São 10 por página.',
+      'Dá pra filtrar por categoria: Voz e vídeo, Impressora, Jogos (com o futebol), Língua Murcha e Outros.',
+      'No celular o sininho aparece sempre, mesmo sem pendência.'
+    ]
+  },
+  {
     version: '2.4.0',
+    date: '2026-12-09',
+    categories: ['impressora'],
     headline: 'Impressora: manda pra fila mesmo sem cota',
     items: [
       'Mandar peça pra fila não confere mais suas horas da semana, só o limite de peças na fila.',
@@ -54,6 +93,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '2.3.0',
+    date: '2026-12-08',
+    categories: ['impressora'],
     headline: 'Impressora: nada sai depois das 22h sem o operador local',
     items: [
       'Peça que começaria ou terminaria entre 22h e 7h sempre pede autorização ao operador local, sem exceção: nem peça dele, nem peça fixada, nem mesa liberada por ele.',
@@ -63,6 +104,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '2.2.1',
+    date: '2026-12-08',
+    categories: ['impressora'],
     headline: 'Impressora: fila por ordem de chegada e nada passa das 22h sem autorização',
     items: [
       'Arrastar a peça pela alça pra mudar a ordem da fila voltou a funcionar.',
@@ -74,6 +117,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '2.2.0',
+    date: '2026-12-07',
+    categories: ['impressora'],
     headline: 'Impressora: fila por ordem de chegada e nada passa das 22h sem autorização',
     items: [
       'A fila agora é por ordem de chegada: quem mandou antes imprime antes. Pra mudar a ordem, o operador fixa a peça no topo.',
@@ -84,6 +129,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '2.1.0',
+    date: '2026-12-06',
+    categories: ['impressora'],
     headline: 'Impressora: operador local recoloca peça que deu errado',
     items: [
       'No Histórico, o operador local tem o botão "imprimir de novo" nas peças que falharam ou saíram da fila (por exemplo, com a impressora desligada).',
@@ -92,6 +139,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '2.0.2',
+    date: '2026-12-02',
+    categories: ['impressora'],
     headline: 'Impressora: peça longa não precisa mais de autorização',
     items: [
       'Peça com mais de 10h entra direto na fila, agendada ou não. Só pede autorização do operador a peça que for imprimir durante o horário de silêncio.',
@@ -100,6 +149,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '2.0.1',
+    date: '2026-11-05',
+    categories: ['jogos'],
     headline: 'Launcher 2.0 — sobreposição mais leve',
     items: [
       'A sobreposição parou de ficar se puxando pra frente o tempo todo: agora ela só volta pra cima quando o jogo ou outra janela realmente a cobre.',
@@ -110,6 +161,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '2.0.0',
+    date: '2026-11-03',
+    categories: ['jogos'],
     headline: 'Launcher 2.0 — sobreposição mais leve',
     items: [
       'A sobreposição parou de ficar se puxando pra frente o tempo todo: agora ela só volta pra cima quando o jogo ou outra janela realmente a cobre.',
@@ -119,6 +172,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.100.0',
+    date: '2026-11-03',
+    categories: ['jogos'],
     headline: 'Sobreposição mais leve',
     items: [
       'A sobreposição parou de ficar se puxando pra frente o tempo todo: agora ela só volta pra cima quando o jogo ou outra janela realmente a cobre.',
@@ -128,6 +183,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.99.0',
+    date: '2026-10-28',
+    categories: ['lingua'],
     headline: 'Russo na Língua Murcha',
     items: [
       'Russo é o 8º idioma: do zero (A1) ao avançado (C1), com teste de nivelamento como os outros.',
@@ -137,6 +194,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.98.0',
+    date: '2026-10-28',
+    categories: ['lingua'],
     headline: 'Língua Murcha sem vidas, com revisão',
     items: [
       'Acabaram as vidas: dá pra errar à vontade e sempre chegar à última pergunta da lição.',
@@ -147,6 +206,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.97.2',
+    date: '2026-10-28',
+    categories: ['lingua'],
     headline: 'Língua Murcha: voz e nivelamento consertados',
     items: [
       'A voz instalada agora é reconhecida. Antes o launcher pedia pra instalar de novo mesmo com ela já no Windows.',
@@ -157,6 +218,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.97.1',
+    date: '2026-10-27',
+    categories: ['lingua'],
     headline: 'Teste de nivelamento e barra lateral mais enxuta',
     items: [
       'Língua Murcha: na primeira vez num idioma, faça o teste de nivelamento (até 25 perguntas, 5 por nível) ou comece do zero no A1.',
@@ -169,6 +232,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.97.0',
+    date: '2026-10-27',
+    categories: ['lingua'],
     headline: 'Teste de nivelamento e barra lateral mais enxuta',
     items: [
       'Língua Murcha: na primeira vez num idioma, faça o teste de nivelamento (até 25 perguntas, 5 por nível) ou comece do zero no A1.',
@@ -180,6 +245,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.96.0',
+    date: '2026-10-27',
+    categories: ['lingua'],
     headline: 'Língua Murcha: aprenda idiomas no launcher',
     items: [
       'Página nova "Língua Murcha" na barra da esquerda: inglês, espanhol, francês, italiano, alemão, japonês (romaji) e mandarim (pinyin).',
@@ -193,6 +260,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.95.0',
+    date: '2026-10-27',
+    categories: ['jogos'],
     headline: 'Seleção, Copa do Mundo e jogo ao vivo no launcher',
     items: [
       'Aba nova "Seleção e Copa" no Futebol: agenda e resultados da Seleção e da Seleção Feminina, com palpite nos próximos jogos.',
@@ -206,6 +275,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.94.0',
+    date: '2026-10-26',
+    categories: ['jogos'],
     headline: 'Futebol brasileiro no launcher',
     items: [
       'Ícone novo de Futebol na barra da esquerda, embaixo do troféu: jogos do dia com placar ao vivo do Brasileirão A e B, Copa do Brasil, Libertadores, Sul-Americana e estaduais.',
@@ -219,6 +290,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.93.0',
+    date: '2026-10-24',
+    categories: ['jogos'],
     headline: 'Sem aposta em partida contra o computador',
     items: [
       'Desafios da Horuja (TFT), modo treino e partida contra bots não aceitam mais aposta.',
@@ -227,6 +300,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.92.0',
+    date: '2026-10-22',
     headline: 'Importar pack de emojis',
     items: [
       'No gerenciador de emojis tem "Importar pack": escolhe um .zip ou várias imagens de uma vez (ou arrasta pra cima da aba).',
@@ -237,6 +311,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.91.0',
+    date: '2026-10-22',
     headline: 'Ranking de murchos conta só ganho de verdade',
     items: [
       'Empréstimo, aplicação e resgate de CDB e consórcio não contam mais como ganho: é murcho trocando de bolso.',
@@ -248,6 +323,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.90.0',
+    date: '2026-10-22',
     headline: 'Itens da lojinha contam no patrimônio',
     items: [
       'O gráfico de patrimônio do Banco agora soma os cosméticos que você tem, pelo preço de hoje na loja.',
@@ -257,6 +333,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.89.0',
+    date: '2026-10-22',
     headline: 'Reembolso na lojinha',
     items: [
       'Comprou e se arrependeu? Até 24h depois da compra aparece "Reembolsar" no item.',
@@ -267,6 +344,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.88.0',
+    date: '2026-10-21',
+    categories: ['jogos'],
     headline: 'Odds das apostas sem margem da Casa',
     items: [
       'Apostar no colega volta a pagar 2x, na vitória ou na derrota.',
@@ -277,6 +356,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.87.0',
+    date: '2026-10-21',
     headline: 'Dashboard no Banco',
     items: [
       'Nova aba Dashboard, ao lado da Carteira: seu patrimônio (saldo, CDB e carta, menos dívidas) e como ele andou nos últimos 7, 30 ou 90 dias.',
@@ -286,6 +366,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.86.0',
+    date: '2026-10-21',
     headline: 'Parcela do consórcio sai do CDB diário',
     items: [
       'No domingo, se o saldo não cobrir a parcela do consórcio, o que falta é resgatado sozinho do seu CDB diário. O congelado nunca é mexido.',
@@ -294,6 +375,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.85.0',
+    date: '2026-10-21',
     headline: 'Recompensa agora sai do Banco',
     items: [
       'Os murchos de atividade, nível, ovo, conquista, impressão e reembolso não são mais criados do nada: o Banco da Casa é quem paga.',
@@ -303,6 +385,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.84.0',
+    date: '2026-10-21',
     headline: 'Capa do jeito que você quer',
     items: [
       'Trocar a capa (arquivo ou GIF) agora abre um recorte: arraste a imagem e aproxime pela régua ou pela roda do mouse pra escolher o pedaço que aparece.',
@@ -312,6 +395,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.83.0',
+    date: '2026-10-21',
     headline: 'Nada mais queima: tudo volta pro Banco',
     items: [
       'Murcho não some mais. O que você gasta na lojinha e em presente, a metade do juro dos empréstimos e as taxas do consórcio agora vão pro Banco da Casa e voltam a girar.',
@@ -322,6 +406,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.82.0',
+    date: '2026-10-21',
     headline: 'CDB diário e congelado',
     items: [
       'CDB diário: rende 10% ao mês, todo dia à meia-noite, e você resgata quando quiser, sem multa.',
@@ -334,6 +419,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.81.0',
+    date: '2026-10-21',
+    categories: ['voz'],
     headline: 'Volto logo, com motivo',
     items: [
       'Botão direito no café (ou "Volto logo, com motivo…" no menu do seu nome) abre um campo pra dizer por que você saiu: almoço, banho, reunião, o que for.',
@@ -344,6 +431,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.80.0',
+    date: '2026-10-21',
     headline: 'Banco abre na Carteira',
     items: [
       'O Banco agora abre na aba Carteira: seu saldo, as dívidas abertas, os consórcios que estão correndo e o CDB aplicado, tudo num lugar só.',
@@ -353,6 +441,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.79.0',
+    date: '2026-10-21',
+    categories: ['voz'],
     headline: 'Empréstimo novo e playlist do Spotify inteira',
     items: [
       'O Banco agora abre numa janela própria, como a lojinha e as conquistas.',
@@ -365,6 +455,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.78.0',
+    date: '2026-10-21',
     headline: 'CDB da Casa e consórcio',
     items: [
       'Banco ganhou duas abas. Investir: aplique até 5.000 murchos por 2 ou 4 semanas e eles rendem todo domingo, até 1% por semana. O rendimento sai do lucro da Casa na semana, não é impresso: semana fraca rende menos.',
@@ -376,6 +467,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.77.0',
+    date: '2026-10-21',
+    categories: ['jogos'],
     headline: 'A Casa, o Banco e o Prêmio do Ano',
     items: [
       'A Casa agora é quem está do outro lado da aposta: a odd sai da winrate de quem joga (inclusive na aposta no colega, que deixou de ser 2x fixo), com uma margem pequena pra Casa. O botão de cada palpite mostra quanto ele paga.',
@@ -388,6 +481,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.76.0',
+    date: '2026-10-19',
+    categories: ['voz', 'jogos'],
     headline: 'Doar murchos e modo treino',
     items: [
       'Botão direito em alguém que está na call com você → "Doar Murchos": escolhe quanto (até 5.000 por vez) e o valor sai do seu saldo direto pro da pessoa, que recebe um aviso com o seu nome.',
@@ -397,6 +492,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.75.2',
+    date: '2026-10-19',
+    categories: ['voz'],
     headline: 'Launcher mais leve',
     items: [
       'Música com volume baixinho (abaixo de 10%) voltou a tocar — antes ficava muda.',
@@ -411,6 +508,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.75.1',
+    date: '2026-10-19',
+    categories: ['voz'],
     headline: 'Launcher mais leve',
     items: [
       'O volume da música e do soundboard agora anda de 1 em 1%, não mais de 5 em 5.',
@@ -424,6 +523,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.75.0',
+    date: '2026-10-18',
+    categories: ['voz'],
     headline: 'Launcher mais leve',
     items: [
       'O launcher gasta bem menos com a janela parada ou na bandeja: molduras, nomes e brilhos animados param quando você não está olhando (janela sem foco ou um minuto sem mexer) e voltam no primeiro movimento.',
@@ -436,6 +537,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.74.0',
+    date: '2026-10-15',
+    categories: ['jogos'],
     headline: 'Truco de dupla e pote à vista',
     items: [
       'Truco 2x2: correr agora é da dupla. Se o parceiro apertar Correr, você escolhe correr junto ou ir sozinho (aceitar ou subir por conta própria). Vale na mão de onze também.',
@@ -447,6 +550,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.73.0',
+    date: '2026-10-13',
+    categories: ['voz', 'jogos'],
     headline: 'Música na mão, até dentro do jogo',
     items: [
       'Na sobreposição, com música tocando na call, aparecem os controles: voltar, pausar, pular e o volume (esse só pra você).',
@@ -459,6 +564,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.72.0',
+    date: '2026-10-13',
     headline: 'Pendências: nada mais se perde no chat',
     items: [
       'Sino novo na barra da esquerda, embaixo da Arena: mostra em vermelho quantas coisas esperam você — agenda sem resposta, enquete sem voto e clipe sem reação.',
@@ -471,6 +577,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.71.0',
+    date: '2026-10-12',
+    categories: ['jogos'],
     headline: 'Truco e cacheta na mesa',
     items: [
       'Truco: paulista (com vira) ou mineiro (manilha fixa), 1x1 ou em duplas. Truco, seis, nove e doze com o grito na mesa, mão de onze (ou de dez no mineiro), mão de ferro no escuro e carta coberta.',
@@ -483,6 +591,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.70.2',
+    date: '2026-10-12',
     headline: 'Conquistas até o Murcho Supremo',
     items: [
       'Toda conquista agora paga murchos e XP pela raridade: comum 10, rara 25, épica 50, lendária 100 e Murcho Supremo 250.',
@@ -502,6 +611,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.70.1',
+    date: '2026-10-12',
     headline: 'Conquistas até o Murcho Supremo',
     items: [
       'As conquistas agora também chegam ao Murcho Supremo, a raridade acima do lendário. Elas valem 160 pontos no placar de colecionador.',
@@ -519,6 +629,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.70.0',
+    date: '2026-10-12',
     headline: 'Conquistas até o Murcho Supremo',
     items: [
       'As conquistas agora também chegam ao Murcho Supremo, a raridade acima do lendário. Elas valem 160 pontos no placar de colecionador.',
@@ -535,6 +646,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.69.0',
+    date: '2026-10-12',
     headline: 'Murcho Supremo: a raridade acima do lendário',
     items: [
       'Nova raridade na lojinha: Murcho Supremo. Cada item custa 25.000 murchos, e tem um de cada categoria.',
@@ -549,11 +661,14 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.68.3',
+    date: '2026-10-12',
     headline: 'Sair pergunta antes',
     items: ['O botão de sair da barra da esquerda agora pergunta se você quer mesmo sair da conta.']
   },
   {
     version: '1.68.1',
+    date: '2026-10-12',
+    categories: ['voz'],
     headline: 'Fila de música sem limite',
     items: [
       'A fila de música não para mais em 100: dá pra pôr quantas músicas quiser.',
@@ -562,6 +677,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.68.0',
+    date: '2026-10-12',
+    categories: ['voz'],
     headline: 'Voz e som da tela com volumes separados',
     items: [
       'Quem transmite a tela tem dois volumes: a voz (na fileira da call e no menu da pessoa) e o som da tela (no botão da transmissão). Um não mexe no outro.',
@@ -571,6 +688,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.67.0',
+    date: '2026-10-12',
+    categories: ['jogos'],
     headline: 'Aposta no TFT paga pela colocação',
     items: [
       'No TFT a aposta é em top 4 ou bot 4, e o launcher agora lê a colocação no fim da partida.',
@@ -582,6 +701,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.66.0',
+    date: '2026-10-11',
+    categories: ['voz'],
     headline: 'Sair pergunta antes e o Tocando vai onde você quiser',
     items: [
       'Fechar o launcher pela bandeja agora pergunta se é isso mesmo. Se estiver na call, avisa que a chamada cai.',
@@ -591,6 +712,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.65.0',
+    date: '2026-10-11',
+    categories: ['voz'],
     headline: 'Transmitir com som sem eco',
     items: [
       'Compartilhar a tela com som agora leva só o som do PC: as vozes da call, o soundboard, os avisos e a música do launcher ficam de fora. Ninguém mais se escuta de volta.',
@@ -601,6 +724,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.64.2',
+    date: '2026-10-11',
+    categories: ['voz'],
     headline: 'Guardar na playlist sem esperar',
     items: [
       'Guardar música na Playlist Murcha não tem mais limite de tempo: pode clicar em quantas quiser, uma atrás da outra, sem o "Calma pra escolher música".',
@@ -609,6 +734,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.64.1',
+    date: '2026-10-11',
+    categories: ['voz'],
     headline: 'Playlist Murcha mudou de lugar',
     items: [
       'As playlists saíram da barra do lado e foram pro painel de música da call: clica em "Músicas" ou "Tocando" e escolhe a aba Playlist Murcha.',
@@ -617,6 +744,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.64.0',
+    date: '2026-10-11',
+    categories: ['voz'],
     headline: 'Playlist Murcha',
     items: [
       'Página nova na barra do lado: Playlist Murcha. Crie playlists do grupo e toque inteiras na call — com Tocar ou Aleatório.',
@@ -629,6 +758,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.63.0',
+    date: '2026-10-10',
+    categories: ['jogos'],
     headline: 'Arrastar peça ficou mais fácil',
     items: [
       'Botão direito com a peça na mão desiste do lance: a peça volta pra casa e os pré-lances da fila caem junto. Antes o direito era ignorado e, ao soltar, o lance era jogado.',
@@ -641,6 +772,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.62.0',
+    date: '2026-10-10',
+    categories: ['voz'],
     headline: 'Compartilhar tela de verdade',
     items: [
       'A tela compartilhada chega nítida: num teste com jogo pesado, quem assistia recebia 476×268 a 15 quadros por segundo; agora recebe 1080p a 38 (na opção 1080p 60fps).',
@@ -652,6 +785,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.61.0',
+    date: '2026-10-08',
+    categories: ['impressora'],
     headline: 'Mais de um rolo do mesmo filamento',
     items: [
       'Tem dois rolos iguais? "Outro rolo" na linha do rolo cadastra mais um já preenchido; cada rolo tem o seu saldo em gramas.',
@@ -660,6 +795,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.60.0',
+    date: '2026-10-08',
+    categories: ['jogos'],
     headline: 'Pôquer: a mesa do seu jeito',
     items: [
       'A mesa em outra janela: o botão "Outra janela" no topo da mesa abre o pôquer numa janela própria. Dá pra jogar num monitor e usar o launcher no outro; "Voltar pro launcher" traz a mesa de volta.',
@@ -672,6 +809,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.59.1',
+    date: '2026-10-08',
+    categories: ['jogos'],
     headline: 'Só vale o que é daqui de dentro',
     items: [
       'Partida no Chess.com não dá mais XP nem murcho. O card continua aparecendo no canal e o histórico no perfil; pra pontuar no xadrez, jogue no Salão de Jogos.',
@@ -680,6 +819,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.59.0',
+    date: '2026-10-08',
+    categories: ['jogos'],
     headline: 'Bilhar de verdade',
     items: [
       'As bolas rolam: número e listra giram com a bola, cada uma tem sombra e brilho, e a que cai na caçapa afunda.',
@@ -694,6 +835,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.58.0',
+    date: '2026-10-07',
+    categories: ['jogos'],
     headline: 'Bilhar no Salão de Jogos',
     items: [
       'Bola 8 contra alguém do grupo, valendo murchos como o xadrez: convite, aposta de quem assiste e revanche no fim.',
@@ -707,6 +850,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.57.0',
+    date: '2026-10-07',
+    categories: ['jogos'],
     headline: 'Pôquer com cara de cassino',
     items: [
       'Mesa nova não começa sozinha: quem abriu aperta "Começar o jogo" quando todo mundo sentou. Depois disso ela corre como sempre.',
@@ -723,6 +868,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.56.1',
+    date: '2026-10-07',
+    categories: ['jogos'],
     headline: 'Peças clássicas no xadrez',
     items: [
       'O xadrez trocou de peças: o conjunto clássico, brancas e pretas de contorno firme, que lê bem em qualquer cor de tabuleiro.'
@@ -730,6 +877,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.56.0',
+    date: '2026-10-07',
+    categories: ['jogos'],
     headline: 'Peças novas e tabuleiro de madeira',
     items: [
       'As peças de xadrez ganharam o desenho do chess.com: brancas brancas, pretas em chumbo, base em dois degraus.',
@@ -741,6 +890,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.55.0',
+    date: '2026-10-06',
+    categories: ['jogos'],
     headline: 'Xadrez com a mecânica do chess.com',
     items: [
       'Pré-lance: na vez do outro, já faça o seu lance (ou vários seguidos). Ele sai sozinho no instante em que a vez volta, e o botão direito cancela.',
@@ -755,6 +906,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.54.0',
+    date: '2026-10-06',
+    categories: ['jogos'],
     headline: 'O xadrez ganhou mesa de verdade',
     items: [
       'Tabuleiro novo: moldura com as coordenadas gravadas, casas na cor do seu tema e peças redesenhadas.',
@@ -767,6 +920,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.53.2',
+    date: '2026-10-05',
     headline: 'Bolinha de status sempre na mesma cor',
     items: [
       'Online, ausente e não perturbe agora são verde, amarelo e vermelho em todos os temas. Antes a bolinha pegava a cor do tema, e em alguns dava pra confundir online com ausente.'
@@ -774,6 +928,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.53.0',
+    date: '2026-10-05',
+    categories: ['jogos'],
     headline: 'Tela do LoL: quem está jogando',
     items: [
       'A tela do LoL no Salão de jogos agora mostra quem está em partida, há quanto tempo, e se ainda dá pra apostar.',
@@ -786,6 +942,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.52.0',
+    date: '2026-10-05',
+    categories: ['jogos'],
     headline: 'Salão de jogos, com xadrez e dama',
     items: [
       'O ícone do Minecraft na barra virou o Salão de jogos: um card por jogo, com quantos estão nele agora e o botão Entrar. Minecraft, Pôquer e LoL continuam onde estavam, atrás dos cards.',
@@ -801,6 +959,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.51.1',
+    date: '2026-10-05',
+    categories: ['voz'],
     headline: 'Moldura na call só quando fala',
     items: [
       'Na call a moldura aparece só enquanto a pessoa fala, e numa foto só (sem moldura dobrada no card).',
@@ -811,6 +971,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.51.0',
+    date: '2026-10-05',
     headline: 'Dois emojis no nome',
     items: [
       'Novo na Lojinha: "Segundo Emoji" (5.000 murchos), na aba Emojis. Com ele seu nome fica "Nome 😀 🎉".',
@@ -825,6 +986,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.50.0',
+    date: '2026-10-05',
     headline: 'Conquistas de streak novas',
     items: [
       'O antigo "Mês Murcho" virou "Murcho logado" (rara): continua sendo 30 dias seguidos abrindo o launcher. Quem já tinha, continua com ela.',
@@ -837,6 +999,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.49.1',
+    date: '2026-10-05',
+    categories: ['voz'],
     headline: 'Streak agora é de call',
     items: [
       'O streak conta dias seguidos entrando na call — abrir o launcher não vale mais.',
@@ -846,6 +1010,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.49.0',
+    date: '2026-10-05',
     headline: 'Efeito e moldura na sua cor',
     items: [
       'O efeito do nome agora usa a cor que você comprou: fogo de quem é verde queima em tons de verde, gelo de quem é rosa congela em rosa.',
@@ -857,6 +1022,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.48.0',
+    date: '2026-10-05',
+    categories: ['jogos'],
     headline: 'A mesa de pôquer de verdade',
     items: [
       'A mesa ganhou trilho, feltro com a boca da marca bordada e um baralho no lugar do crupiê: as cartas saem dele, uma por pessoa, e as suas viram ao pousar — nada mais aparece do nada.',
@@ -870,6 +1037,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.47.3',
+    date: '2026-10-05',
+    categories: ['voz', 'jogos'],
     headline: 'Faxina de bugs: chat, call, pôquer e configurações',
     items: [
       'Caiu a internet ou o notebook dormiu? As mensagens que chegaram nesse meio-tempo agora aparecem quando a conexão volta — antes elas simplesmente sumiam.',
@@ -885,6 +1054,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.47.2',
+    date: '2026-10-04',
+    categories: ['jogos'],
     headline: 'Pôquer sem rake',
     items: [
       'A casa não tira mais nada do pote nas mesas de murchos: quem ganha a mão leva tudo. Antes, mão que via o flop deixava 2,5% no cofre.'
@@ -892,6 +1063,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.47.1',
+    date: '2026-10-04',
+    categories: ['jogos'],
     headline: 'Aposta até o seu teto, e a sobreposição de volta ao clique',
     items: [
       'A aposta passava de 999 de jeito nenhum — o campo não aceitava o quarto dígito. Agora vai até o seu teto, e tem o botão "máx" pra apostar tudo que dá.',
@@ -902,6 +1075,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.47.0',
+    date: '2026-10-04',
+    categories: ['impressora'],
     headline: 'Filamento: rolo cadastrado agora se edita',
     items: [
       'Errou a cor, o nome ou a marca de um rolo? No estoque de filamento tem o botão Editar: muda material, nome da cor, cor, marca e peso do rolo sem precisar tirar da lista e cadastrar de novo.'
@@ -909,6 +1084,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.46.0',
+    date: '2026-10-03',
+    categories: ['jogos'],
     headline: 'Pôquer: quebrou? Recarrega ali mesmo',
     items: [
       'Quando a pilha zera, a mesa avisa com estilo — carimbo, fichas caindo — e já oferece a recarga no mesmo lugar: quanto cabe no teto da mesa e no seu saldo, levantar, ou ficar só olhando.',
@@ -917,6 +1094,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.45.0',
+    date: '2026-10-03',
+    categories: ['jogos'],
     headline: 'Pôquer: um minuto pra jogar, e cartas que se mexem',
     items: [
       'O relógio de ação passou de 25 segundos pra 1 minuto na mesa normal (e de 12 pra 20 na turbo). Dá pra pensar — e pra terminar a frase na call.',
@@ -927,6 +1106,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.44.0',
+    date: '2026-10-03',
+    categories: ['jogos'],
     headline: 'O pôquer ganhou tela própria',
     items: [
       'O pôquer saiu da janelinha e virou uma tela inteira, como a do Minecraft: o ícone na barra da esquerda leva pra ela, com a luz do tema no fundo e a mesa ocupando tudo.',
@@ -937,6 +1118,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.43.0',
+    date: '2026-10-03',
+    categories: ['jogos'],
     headline: 'Pôquer na Arena',
     items: [
       "Texas Hold'em sem limite, com murchos como fichas: abra uma mesa (2 a 6 lugares, blinds baixa, média ou alta), sente com um buy-in e jogue com a galera — o ícone novo fica na barra da esquerda, embaixo das apostas.",
@@ -950,6 +1133,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.42.0',
+    date: '2026-10-02',
+    categories: ['jogos'],
     headline: 'Ranking de apostas e conquistas de XP',
     items: [
       'Ranking de apostas no Recap: quem mais ganhou (e perdeu) murchos apostando, com aproveitamento de acertos — na semana que está na tela.',
@@ -964,6 +1149,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.40.0',
+    date: '2026-10-01',
     headline: 'Temas na Lojinha: o launcher inteiro na sua cor',
     items: [
       'Nove temas novos pra comprar com murchos, na aba Temas da Lojinha: Oceano, Brasa, Floresta, Vinho e Café com Leite (raros), Tóquio Neon, Ouro Negro e Lavanda (épicos) e o lendário Aurora Murcha — o único que se mexe.',
@@ -975,6 +1161,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.39.0',
+    date: '2026-10-01',
+    categories: ['jogos'],
     headline: 'Apostar pela sobreposição: qualquer valor, sem teclado',
     items: [
       'O valor da aposta ganhou uma régua: arrasta até quanto quiser, de 10 em 10, entre o mínimo e o seu limite. Antes eram cinco fichas fixas — entre 100 e o teto só dava 250.',
@@ -987,6 +1175,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.35.0',
+    date: '2026-10-01',
     headline: 'O Ranking virou a Arena: cada coisa no seu lugar',
     items: [
       'Embaixo do troféu, na barra da esquerda, agora tem um ícone pra cada coisa: Ranking, Apostas, Conquistas, Lojinha e Recap. Antes era tudo atrás do troféu, num painel só.',
@@ -1000,6 +1189,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.33.1',
+    date: '2026-09-30',
+    categories: ['jogos'],
     headline: 'Apostar pela sobreposição voltou a funcionar',
     items: [
       'Quem joga com o launcher na bandeja via "O servidor ainda não registrou sua partida" a partida inteira. Agora a sobreposição acha sua partida e as dos outros normalmente.',
@@ -1008,6 +1199,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.33.0',
+    date: '2026-09-30',
+    categories: ['jogos'],
     headline: 'A sobreposição agora fica sempre na tela — e avisa quem chegou',
     items: [
       'Fora de jogo, a logo do Bocas fica meio escondida na borda direita. Encostou o mouse, ela sai e o painel abre do lado; arrastando, ela sobe e desce.',
@@ -1020,6 +1213,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.32.0',
+    date: '2026-09-30',
+    categories: ['impressora'],
     headline: 'Mercado de horas virou loja, e o histórico ganhou aba própria',
     items: [
       'O mercado de horas saiu da Fila e virou a aba "Mercado de horas", com cara de lojinha: carteira, estoque e um card por vendedor.',
@@ -1029,6 +1224,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.31.0',
+    date: '2026-09-30',
+    categories: ['impressora'],
     headline: 'Peça longa e peça de madrugada: o operador decide',
     items: [
       'Peça acima de 10h não é mais recusada: entra na fila e espera um operador autorizar.',
@@ -1041,6 +1238,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.30.0',
+    date: '2026-09-30',
+    categories: ['impressora'],
     headline: 'Horas de impressão: semana fixa, mercado e murchos por peça',
     items: [
       'A cota da impressora agora zera toda sexta às 18h, pra todo mundo junto.',
@@ -1053,6 +1252,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.29.0',
+    date: '2026-09-30',
     headline: 'Conquistas: todas as badges e quem tem cada uma',
     items: [
       'Painel novo de conquistas, no botão "Conquistas" do Ranking (ou com /conquistas no chat): o catálogo inteiro de badges, com quantas pessoas do grupo têm cada uma.',
@@ -1067,6 +1267,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.28.2',
+    date: '2026-09-29',
+    categories: ['jogos'],
     headline: 'Apostas: teto sobe até 5000',
     items: [
       'O teto de aposta agora vai até 5000 murchos, e não mais 500.',
@@ -1075,6 +1277,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.28.1',
+    date: '2026-09-29',
+    categories: ['impressora'],
     headline: 'Filamento: troca direto no slot',
     items: [
       'Cada slot do ACE tem um botão "Trocar filamento": abre a lista de rolos separada por estoque geral e grupo, e um clique já marca o rolo no slot. O que estava lá volta pra prateleira sozinho.',
@@ -1085,6 +1289,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.28.0',
+    date: '2026-09-29',
+    categories: ['impressora'],
     headline: 'Filamento: rolo de grupo, pedido de troca e aviso na hora',
     items: [
       'Rolo que só parte da galera comprou agora tem dono: quem opera a impressora cria um grupo de filamento e diz quem faz parte. Peça de quem não é do grupo espera no slot desse rolo até alguém do grupo liberar.',
@@ -1098,6 +1304,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.26.2',
+    date: '2026-09-27',
+    categories: ['voz'],
     headline: 'Câmera que não abria no notebook',
     items: [
       'Em alguns notebooks (Acer, principalmente) a câmera não ligava na call: o botão ficava uns dez segundos pensando e avisava que ela estava em uso por outro programa, sem ninguém usando. Agora abre normalmente.'
@@ -1106,6 +1314,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.26.1',
+    date: '2026-09-27',
+    categories: ['voz'],
     headline: 'Fantasma na call',
     items: [
       'A lista da call na barra lateral não mostra mais quem já saiu da sala. Acontecia quando o launcher de alguém voltava sem estar na call (depois de travar e recarregar, por exemplo): a pessoa continuava aparecendo lá dentro pra todo mundo.'
@@ -1113,6 +1323,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.26.0',
+    date: '2026-09-27',
     headline: 'Instalador novo, com a nossa cara',
     items: [
       'O instalador não tem mais assistente de "Avançar": dois cliques no Setup, ele instala e o launcher abre sozinho.',
@@ -1123,6 +1334,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.25.0',
+    date: '2026-09-27',
+    categories: ['jogos'],
     headline: 'Apostar em grupo paga mais',
     items: [
       'Quanto mais gente aposta na mesma partida, mais paga o acerto de todo mundo: cada pessoa além da primeira soma +15% do valor apostado no prêmio, até +60% com cinco apostando.',
@@ -1134,6 +1347,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.24.1',
+    date: '2026-09-27',
+    categories: ['voz'],
     headline: 'Virar a câmera no celular',
     items: [
       'No celular, com a câmera ligada na call, aparece um botão pra trocar entre a frontal e a traseira sem sair do ar.',
@@ -1143,6 +1358,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.24.0',
+    date: '2026-09-26',
     headline: 'Chegou o Bocas Bot',
     items: [
       'O servidor agora tem um bot de verdade, com selo BOT no nome. Recap da semana, fechamento do dia, leilão, apostas e avisos saem dele — não mais no nome do Samu.',
@@ -1155,6 +1371,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.23.4',
+    date: '2026-09-25',
+    categories: ['impressora'],
     headline: 'Agendar impressão pra não acordar ninguém',
     items: [
       'Na aba Impressora, ao mandar uma peça, dá pra escolher quando ela começa: assim que der, na manhã seguinte ou num horário seu. A peça já na fila ganha um botão de calendário pra mudar ou tirar o horário.',
@@ -1166,6 +1384,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.23.3',
+    date: '2026-09-24',
+    categories: ['jogos'],
     headline: 'Apostar em você no 5-stack voltou',
     items: [
       'Entrando em partida junto com o grupo, o card "apostar em mim" do overlay sumia pra quem não tinha a sessão mais recente — o launcher pegava a pool do colega, que não traz a sua odd. Agora a odd vem sempre da SUA sessão.',
@@ -1174,6 +1394,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.23.2',
+    date: '2026-09-24',
+    categories: ['voz'],
     headline: 'A moldura acende quando você fala',
     items: [
       'Na call, a moldura comprada na Lojinha agora aparece em volta do seu card só enquanto você está falando — é o seu "estou falando", no lugar da borda verde de quem não tem moldura. Antes ela ficava fixa e ninguém via quando você abria a boca.',
@@ -1183,6 +1405,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.23.1',
+    date: '2026-09-24',
     headline: 'Ícones de canal de traço, não emoji',
     items: [
       'Emoji na barra deixava tudo colorido e com cara de modelo pronto. O ícone do canal agora sai de um catálogo com 46 desenhos de traço — Conversa, Jogos, Grupo, Servidor e Voz — incluindo os da casa: a caveira do pentakill, o dado das apostas, o vinil do DJ.',
@@ -1191,6 +1414,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.23.0',
+    date: '2026-09-24',
     headline: 'Gerenciador de canais novo',
     items: [
       'A tela de canais deixou de ser uma lista chapada com cinco botões por linha: agora é a lista agrupada igual à barra, com o canal aberto ao lado — ícone, nome, grupo e onde ele nasce, tudo no mesmo lugar. Apagar pede confirmação ali mesmo.',
@@ -1200,6 +1424,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.22.0',
+    date: '2026-09-23',
+    categories: ['impressora'],
     headline: 'A impressora ganhou mural, encomendas e timelapse',
     items: [
       'Peça pronta agora vira card no chat, com a foto que a câmera tira no fim (de luz acesa) e, logo depois, o timelapse da peça crescendo camada por camada.',
@@ -1216,6 +1442,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.21.1',
+    date: '2026-09-21',
+    categories: ['voz'],
     headline: 'Suas playlists do Spotify voltaram',
     items: [
       'Com o Spotify vinculado, só aparecia "Músicas curtidas". O Spotify mudou o jeito de entregar as playlists e o Bocas estava pedindo do jeito antigo — agora todas aparecem de novo, inclusive as salvas.',
@@ -1225,6 +1453,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.21.0',
+    date: '2026-09-21',
     headline: 'As colunas agora se arrastam',
     items: [
       'Dá pra puxar a divisória da barra de canais e a da lista da direita pra mudar a largura delas. Tem limite dos dois lados pra conversa nunca virar uma tira, e dois cliques na divisória voltam ao tamanho de fábrica.',
@@ -1237,6 +1466,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.20.0',
+    date: '2026-09-21',
+    categories: ['impressora'],
     headline: 'A impressora agora tem câmera',
     items: [
       'Na aba da impressora dá pra ver a peça saindo, ao vivo',
@@ -1247,6 +1478,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.19.0',
+    date: '2026-09-20',
     headline: 'Vídeo no chat, tocando na conversa',
     items: [
       'Dá pra mandar vídeo no chat, do computador e do celular. Ele chega tocando ali mesmo, com controles — antes virava um arquivo pra baixar e abrir em outro programa, e ninguém abria.',
@@ -1258,6 +1490,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.18.0',
+    date: '2026-09-20',
     headline: 'O Bocas no celular virou app de celular',
     items: [
       'Abrir o site no telefone dava o app do computador encolhido: a barra de ícones comendo um sexto da tela, a lista de canais cobrindo a conversa e deixando um dedo dela aparecendo atrás, e busca, fixadas, membros, agenda e ranking sem nenhum jeito de abrir. Agora a barra deita no rodapé, os canais abrem em tela cheia e os painéis sobem de baixo.',
@@ -1271,6 +1504,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.17.0',
+    date: '2026-09-20',
+    categories: ['voz'],
     headline: 'A busca de música não fecha mais na sua cara',
     items: [
       'Mandar uma música pra fila deixa a busca ABERTA — quem abre a busca pra botar música quase nunca quer botar uma só. A linha fica marcada em verde por uns segundos pra você saber que pegou, e dá pra emendar a próxima sem reabrir nada.',
@@ -1282,6 +1517,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.16.0',
+    date: '2026-09-20',
+    categories: ['voz'],
     headline: 'Câmera em tamanho de gente, e a fila de música andando sozinha',
     items: [
       'Com uma tela compartilhada no ar, quem liga a câmera virava um retangulinho de 48 pixels lá embaixo — dava pra saber que a webcam estava ligada, e só. Agora a fileira de baixo usa o mesmo card 16:9 da grade: a câmera fica quase cinco vezes maior e dá pra ver a cara da pessoa sem largar a transmissão.',
@@ -1293,6 +1530,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.15.0',
+    date: '2026-09-20',
     headline: 'O "já paguei" agora passa por quem recebe',
     items: [
       'Marcar continua igual pra você: um clique e a cobrança sai da sua tela na hora. O que mudou é o depois — quem é dono da chave Pix confere no extrato e confirma. É aí que você entra na lista do mês e leva a conquista.',
@@ -1304,6 +1542,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.11.0',
+    date: '2026-09-16',
     headline: 'Cada coisa no seu canal',
     items: [
       'Evento, enquete e "bora?" pararam de nascer no canal errado. Marcar um treino com o mural do LoL aberto criava um card de agenda dentro do mural do LoL — o app mandava o card pro canal que VOCÊ estava lendo na hora. Agora cada tipo de card tem canal próprio, e o compositor mostra pra onde vai antes de você confirmar, e deixa trocar quando for de propósito.',
@@ -1317,6 +1556,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.10.0',
+    date: '2026-09-14',
+    categories: ['voz'],
     headline: 'A tela vai fluida e o GIF finalmente roda no chat',
     items: [
       'Compartilhar tela deixou de ser slideshow. Estava preso em 15 quadros por segundo em QUALQUER máquina: o app mandava a qualidade escolhida por um caminho que o compartilhamento de tela ignora, e valia um padrão escondido de 15. Não era o seu PC nem a sua internet — agora vale o que você escolhe.',
@@ -1328,6 +1569,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.9.0',
+    date: '2026-09-14',
+    categories: ['jogos'],
     headline: 'O mural do LoL agora tem os números de verdade',
     items: [
       'CS, ouro, dano, visão, participação nos abates e fatia do dano do time voltaram a aparecer. Estavam todos vazios: o pacote que o cliente do LoL manda no fim da partida era grande demais pro servidor guardar, e ele descartava o pacote inteiro em vez de guardar o que interessa.',
@@ -1339,6 +1582,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.8.0',
+    date: '2026-09-13',
+    categories: ['jogos'],
     headline: 'Mural do LoL, com tudo que dá pra contar',
     items: [
       'As partidas de LoL agora caem num canal só delas, em vez de se misturarem com o resto. Ninguém escreve nesse canal — o que entra ali é partida.',
@@ -1352,6 +1597,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.6.0',
+    date: '2026-09-10',
     headline: 'A conta do servidor, na mesa',
     items: [
       'Tudo isso aqui — chat, calls, tela compartilhada, o servidor de Minecraft, os clipes, as fotos — mora num computador alugado que custa R$ 125 por mês. Isso sempre saiu do bolso de uma pessoa só, e ninguém mais via o número. Agora ele aparece, dividido pelo tanto de gente que realmente usa.',
@@ -1363,6 +1609,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.5.0',
+    date: '2026-09-09',
+    categories: ['jogos'],
     headline: 'Aposta sem sair da partida',
     items: [
       'Quando a partida começa, um painel aparece num canto da tela por cima do jogo: quanto a galera apostou em você, e as outras partidas do grupo abertas pra aposta. Ele encolhe sozinho depois de alguns segundos e volta ao passar o mouse.',
@@ -1374,6 +1622,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.4.3',
+    date: '2026-09-08',
+    categories: ['voz'],
     headline: 'Tela compartilhada que não pesa no jogo de ninguém',
     items: [
       'Compartilhar tela deixou de custar pra quem não está olhando: o vídeo só chega (e só é decodificado) depois que a pessoa clica em "Assistir" no palco. Quem está no meio de uma partida com a call aberta não recebe nem processa a tela de ninguém.',
@@ -1387,6 +1637,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.4.1',
+    date: '2026-09-08',
     headline: 'Clicou na foto, abriu o perfil',
     items: [
       'A foto de qualquer pessoa agora abre o perfil dela: no chat, na lista do canal de voz, dentro da call, no ranking e nos cartões (enquete, bora, fumaça, aposta, partida, clipe). Antes só dava pela lista da direita.',
@@ -1396,6 +1647,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.4.0',
+    date: '2026-09-08',
+    categories: ['voz'],
     headline: 'Música na call — e ela não para quando você vai jogar',
     items: [
       'Pedir música: o botão do disquinho na call, ou /tocar no chat. Toca pra todo mundo no mesmo segundo, igual ao assistir junto — só que sem vídeo na tela e sem sumir quando você troca pra aba do Minecraft. É esse o ponto: dá pra jogar com a música rolando.',
@@ -1409,6 +1662,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.3.0',
+    date: '2026-09-08',
+    categories: ['voz'],
     headline: 'Sinal de fumaça, clipes da call e murcho que sai pro bolso dos outros',
     items: [
       'Sinal de fumaça: um clique avisa que você entra daqui a 15, 30, 60 ou 120 minutos. Quem quiser diz "eu também" e entra na MESMA fumaça — na hora marcada todo mundo é chamado, inclusive no celular de quem já tinha fechado o launcher. Aparecer dentro da janela paga 25 murchos e 30 XP; prometer não paga nada.',
@@ -1425,6 +1680,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.2.3',
+    date: '2026-09-07',
     headline: 'Subir de nível agora paga murchos',
     items: [
       'Cada nível novo cai em murchos na sua conta, e quanto mais alto o nível, mais ele paga. Do nível 2 ao 30 são 50.000 murchos no total.',
@@ -1436,6 +1692,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.2.2',
+    date: '2026-09-07',
+    categories: ['voz'],
     headline: 'O anel de quem está falando agora acende na hora',
     items: [
       'Quem está falando acende na primeira sílaba, e acende pra todo mundo que estiver falando ao mesmo tempo. Antes quem decidia isso era o servidor, com meio segundo de atraso — e quem falava baixo, ou era o terceiro a falar, às vezes não acendia nunca.',
@@ -1446,6 +1704,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.2.0',
+    date: '2026-09-07',
+    categories: ['voz'],
     headline: 'Volto logo, caixa de sugestões e o som do compartilhamento arrumado',
     items: [
       'Botão "Volto logo!" do lado do microfone: avisa a galera que você saiu e desliga as cutucadas até você voltar. Ele se marca sozinho depois de 10 minutos longe do teclado e se desmarca quando você mexe na janela — dá pra mudar o tempo em Configurações → Chat.',
@@ -1460,6 +1720,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.1.1',
+    date: '2026-09-07',
     headline: 'Roxo Murcho pra todo mundo',
     items: [
       'O tema padrão agora é o Roxo Murcho. Quem preferir o preto de antes: Configurações → Início → Tema → Grafite.'
@@ -1468,6 +1729,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.1.0',
+    date: '2026-09-07',
     headline: 'Menos neon, mais leitura — e cinco temas',
     items: [
       'Cinco temas em Configurações → Início: Grafite (o de sempre, sem a grade verde de fundo), Meia-Noite, Roxo Murcho e dois claros, Papel Murcho e Ácido Claro.',
@@ -1485,6 +1747,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     version: '1.0.0',
+    date: '2026-09-07',
+    categories: ['impressora'],
     headline: 'Cargos, e a impressora de quem rachou',
     items: [
       'Cargos: crachá com nome, cor e ícone, que o admin dá pra quem quiser. Aparece no seu perfil e do lado do seu nome na lista.',
@@ -1496,6 +1760,42 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     note: 'Se a aba da impressora sumiu pra você e você rachou a máquina, fala com um admin — é só ele te dar o cargo.'
   }
 ]
+
+/** Quantas versões por página no histórico (página do sininho). */
+export const CHANGELOG_PER_PAGE = 10
+
+/** "2.10.0" > "2.9.3": compara número a número, não texto. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number)
+  const pb = b.split('.').map(Number)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0)
+    if (diff !== 0) return diff
+  }
+  return 0
+}
+
+/**
+ * Uma página do histórico, mais nova primeiro. `page` começa em 1 e é
+ * grampeada no intervalo válido — link velho pra página 40 mostra a última.
+ */
+export function changelogPage(
+  page: number,
+  entries: readonly ChangelogEntry[] = CHANGELOG,
+  perPage: number = CHANGELOG_PER_PAGE
+): { entries: ChangelogEntry[]; page: number; pages: number; total: number } {
+  const sorted = [...entries].sort((a, b) => compareVersions(b.version, a.version))
+  const pages = Math.max(1, Math.ceil(sorted.length / perPage))
+  const current = Math.min(Math.max(1, Math.floor(page) || 1), pages)
+  const start = (current - 1) * perPage
+  return { entries: sorted.slice(start, start + perPage), page: current, pages, total: sorted.length }
+}
+
+/** "09/12/2026" a partir de "2026-12-09", sem fuso no meio do caminho. */
+export function formatChangelogDate(date: string): string {
+  const [y, m, d] = date.split('-')
+  return `${d}/${m}/${y}`
+}
 
 /** A entrada de uma versão, ou null se essa versão não trouxe nada visível. */
 export function changelogFor(version: string | null | undefined): ChangelogEntry | null {

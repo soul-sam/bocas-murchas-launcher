@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth-context'
 import { useSocketClient } from './socket-context'
 import { useAfk } from './afk-context'
-import { useLayout } from './layout-context'
 import { isPopout } from './platform'
 import {
   pendencias as pendenciasApi,
@@ -78,11 +77,13 @@ function gravarVistas(userId: string, ids: Iterable<string>): void {
   }
 }
 
+/** A página do sininho: pendências + histórico de atualizações. */
+export const NOVIDADES_PATH = '/novidades'
+
 export function PendenciasProvider({ children }: { children: React.ReactNode }) {
   const { token, user } = useAuth()
   const { socket } = useSocketClient()
   const { afk } = useAfk()
-  const { openPendencias } = useLayout()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const popout = isPopout()
@@ -179,11 +180,11 @@ export function PendenciasProvider({ children }: { children: React.ReactNode }) 
     void window.bocas.tray.setPendencias(count).catch(() => undefined)
   }, [count, popout])
 
+  // O sininho virou página (09/12/2026): pendências no topo, novidades embaixo.
   const abrirPainel = React.useCallback(() => {
-    if (pathname !== '/') navigate('/')
-    openPendencias()
+    if (pathname !== NOVIDADES_PATH) navigate(NOVIDADES_PATH)
     setChegadaAberta(false)
-  }, [pathname, navigate, openPendencias])
+  }, [pathname, navigate])
 
   // Item da bandeja e clique na notificação.
   React.useEffect(() => {

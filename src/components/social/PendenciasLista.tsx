@@ -1,56 +1,42 @@
 import * as React from 'react'
-import { BellRing, Loader2, Smartphone, X } from 'lucide-react'
+import { Loader2, Smartphone } from 'lucide-react'
 import { PendenciaCard } from './PendenciaCard'
 import { useAuth } from '@/lib/auth-context'
-import { useLayout } from '@/lib/layout-context'
 import { usePendencias } from '@/lib/pendencias-context'
 import { isWeb } from '@/lib/platform'
 import { detectPushSupport, getCurrentSubscription, subscribeToPush } from '@/lib/push'
 
 /**
- * PENDÊNCIAS — coluna da direita: tudo que o grupo espera de mim, com o
- * botão de responder em cada um. Ver lib/pendencias-context.
+ * PENDÊNCIAS — tudo que o grupo espera de mim, com o botão de responder em
+ * cada um. Ver lib/pendencias-context. Desde 09/12/2026 mora no topo da
+ * página do sininho (pages/NovidadesPage), não mais numa coluna da direita.
  */
-export function PendenciasPanel() {
-  const { closePendencias: close } = useLayout()
+export function PendenciasLista() {
   const { items, loading } = usePendencias()
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-l border-line bg-void xl:w-80">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
-        <BellRing className="h-3.5 w-3.5 shrink-0 text-acid" aria-hidden />
-        <h3 className="flex-1 font-mono text-[11.5px] uppercase tracking-widest text-muted-foreground">
-          Pendências{items.length > 0 && ` · ${items.length}`}
-        </h3>
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Fechar"
-          className="rounded-brutal p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      </header>
+    <div className="space-y-2">
+      {loading ? (
+        <div className="flex h-24 items-center justify-center text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-brutal border border-line px-3 py-4 text-center">
+          <p className="text-sm text-muted-foreground">Nada esperando você.</p>
+          <p className="text-[11.5px] text-muted-foreground">
+            Agenda, enquete e clipe novos aparecem aqui até você responder.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+          {items.map((item) => (
+            <PendenciaCard key={item.id} item={item} />
+          ))}
+        </div>
+      )}
 
-      <div className="scroll-stable flex-1 space-y-2 overflow-y-auto p-3">
-        {loading ? (
-          <div className="flex h-32 items-center justify-center text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-          </div>
-        ) : items.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-10 text-center">
-            <p className="text-sm text-muted-foreground">Nada esperando você.</p>
-            <p className="text-[11.5px] text-muted-foreground">
-              Agenda, enquete e clipe novos aparecem aqui até você responder.
-            </p>
-          </div>
-        ) : (
-          items.map((item) => <PendenciaCard key={item.id} item={item} />)
-        )}
-
-        <AvisoNoCelular />
-      </div>
-    </aside>
+      <AvisoNoCelular />
+    </div>
   )
 }
 
@@ -125,7 +111,7 @@ function AvisoNoCelular() {
       ) : (
         <p className="mt-1 text-[11.5px] text-muted-foreground">
           Com o launcher fechado, quem te lembra é o celular: abre bocasmurchas.com.br nele, entra
-          na sua conta e toca em "ligar avisos" neste mesmo painel.
+          na sua conta e toca em "ligar avisos" nesta mesma página.
         </p>
       )}
     </div>
