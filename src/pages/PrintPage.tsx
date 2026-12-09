@@ -1177,6 +1177,12 @@ function QueueCard({
   /** Peça sendo arrastada e a linha sob o cursor (alvo do drop). */
   const [dragId, setDragId] = React.useState<string | null>(null)
   const [overId, setOverId] = React.useState<string | null>(null)
+  /**
+   * Arrasto por TOQUE em andamento (celular: site/APK). O drag-and-drop HTML5
+   * não dispara com o dedo no Chrome Android, então o toque usa pointer
+   * events na alça; o mouse segue no arrasto nativo (ver comentário da alça).
+   */
+  const touchDragRef = React.useRef(false)
   /** Erro da ordem manual (ex.: 403 "não sobe a própria peça"), mostrado no card. */
   const [orderError, setOrderError] = React.useState<string | null>(null)
   const pinnedIds = queue.filter((job) => !!job.pinned).map((job) => job.id)
@@ -1189,9 +1195,17 @@ function QueueCard({
   // troca o array e cancelaria um arrasto no meio sem necessidade.
   const queueKey = queue.map((job) => job.id).join(',')
   React.useEffect(() => {
+    touchDragRef.current = false
     setDragId(null)
     setOverId(null)
   }, [queueKey])
+
+  /** Linha da fila sob o dedo (pela posição na tela; com pointer capture o alvo do evento é sempre a alça). */
+  function rowIdAt(x: number, y: number): string | null {
+    const el = document.elementFromPoint(x, y)
+    const row = el instanceof Element ? el.closest<HTMLElement>('li[data-job-id]') : null
+    return row?.dataset.jobId ?? null
+  }
 
   /**
    * Pré-checagem de "não sobe a própria peça" (o servidor também barra):
@@ -1314,6 +1328,7 @@ function QueueCard({
             return (
               <li
                 key={job.id}
+                data-job-id={job.id}
                 onDragOver={(event) => {
                   if (!dragId) return
                   event.preventDefault()
@@ -1350,7 +1365,7 @@ function QueueCard({
                       title={canDrag ? 'Arrastar pra mudar a ordem' : undefined}
                       draggable={canDrag}
                       onDragStart={(event) => {
-                        if (!canDrag) {
+                        if (!canDrag || touchDragRef.current) {
                           event.preventDefault()
                           return
                         }
@@ -1360,8 +1375,42 @@ function QueueCard({
                         if (row) event.dataTransfer.setDragImage(row, 16, 16)
                         setDragId(job.id)
                       }}
+                      // Toque/caneta: arrasto próprio por pointer events. A alça
+                      // tem `touch-action: none` pro navegador não rolar a página
+                      // no lugar; o capture mantém os eventos na alça e o alvo
+                      // sai da posição do dedo (rowIdAt).
+                      onPointerDown={(event) => {
+                        if (event.pointerType === 'mouse' || !canDrag) return
+                        event.preventDefault()
+                        event.currentTarget.setPointerCapture(event.pointerId)
+                        touchDragRef.current = true
+                        setDragId(job.id)
+                        setOverId(null)
+                      }}
+                      onPointerMove={(event) => {
+                        if (!touchDragRef.current) return
+                        const target = rowIdAt(event.clientX, event.clientY)
+                        if (target !== overId) setOverId(target)
+                      }}
+                      onPointerUp={(event) => {
+                        if (!touchDragRef.current) return
+                        touchDragRef.current = false
+                        const target = rowIdAt(event.clientX, event.clientY)
+                        if (target) dropOn(target)
+                        else {
+                          setDragId(null)
+                          setOverId(null)
+                        }
+                      }}
+                      onPointerCancel={() => {
+                        if (!touchDragRef.current) return
+                        touchDragRef.current = false
+                        setDragId(null)
+                        setOverId(null)
+                      }}
                       className={cn(
-                        '-ml-1 shrink-0 text-muted-foreground',
+                        // Área de toque maior que o ícone (dedo ≠ cursor).
+                        '-my-2 -ml-2 shrink-0 touch-none p-2 text-muted-foreground',
                         canDrag ? 'cursor-grab active:cursor-grabbing' : 'opacity-40'
                       )}
                     >
