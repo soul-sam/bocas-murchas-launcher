@@ -545,7 +545,11 @@ export const printApi = {
   approvals: (token: string | null) =>
     request<{ approvals: PrintApproval[]; scheduleAt: string | null }>('/print/approvals', { token }),
   /** 409 = já decidida por outra pessoa; 403 = peça sua. */
-  decideApproval: (token: string | null, id: string, body: { action: ApprovalAction; note?: string }) =>
+  decideApproval: (
+    token: string | null,
+    id: string,
+    body: { action: ApprovalAction; note?: string; scheduledFor?: string }
+  ) =>
     request<{ message: string; status: string; scheduledFor: string | null }>(
       `/print/approvals/${id}/decide`,
       { method: 'POST', token, body: JSON.stringify(body) }

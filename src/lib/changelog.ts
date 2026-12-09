@@ -42,6 +42,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.3.0',
+    headline: 'Impressora: nada sai depois das 22h sem o operador local',
+    items: [
+      'Peça que começaria ou terminaria entre 22h e 7h sempre pede autorização ao operador local, sem exceção: nem peça dele, nem peça fixada, nem mesa liberada por ele.',
+      'No pedido de autorização, "Programar" agora deixa escolher o horário de início (vem preenchido com 07:00 do dia seguinte).',
+      'Peça programada no topo segura as de trás: nenhuma passa na frente dela.'
+    ]
+  },
+  {
     version: '2.2.1',
     headline: 'Impressora: fila por ordem de chegada e nada passa das 22h sem autorização',
     items: [

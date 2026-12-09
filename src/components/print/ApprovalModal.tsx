@@ -107,7 +107,7 @@ export function useApprovals(enabled: boolean): {
  * mostrar, é só reler e seguir.
  */
 export function useApprovalActions(onChanged: () => Promise<void>): {
-  decide: (id: string, action: ApprovalAction, note?: string) => Promise<boolean>
+  decide: (id: string, action: ApprovalAction, note?: string, scheduledFor?: Date) => Promise<boolean>
   busy: string | null
   error: { id: string; message: string } | null
 } {
@@ -116,12 +116,16 @@ export function useApprovalActions(onChanged: () => Promise<void>): {
   const [error, setError] = React.useState<{ id: string; message: string } | null>(null)
 
   const decide = React.useCallback(
-    async (id: string, action: ApprovalAction, note?: string): Promise<boolean> => {
+    async (id: string, action: ApprovalAction, note?: string, scheduledFor?: Date): Promise<boolean> => {
       setBusy(id)
       setError(null)
       try {
         const trimmed = note?.trim()
-        await printApi.decideApproval(token, id, { action, note: trimmed ? trimmed.slice(0, 200) : undefined })
+        await printApi.decideApproval(token, id, {
+          action,
+          note: trimmed ? trimmed.slice(0, 200) : undefined,
+          scheduledFor: scheduledFor ? scheduledFor.toISOString() : undefined
+        })
         await onChanged()
         return true
       } catch (err) {
@@ -142,6 +146,12 @@ export function useApprovalActions(onChanged: () => Promise<void>): {
 }
 
 // ---- pedaços compartilhados ----
+
+/** Date → valor do `<input type="datetime-local">` (hora local, sem fuso). */
+function toLocalInput(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
 
 /** Dono + horas dele. Usado na camada e na lista. */
 export function ApprovalOwner({ approval }: { approval: PrintApproval }) {
@@ -201,18 +211,71 @@ export function ApprovalButtons({
   approval: PrintApproval
   scheduleAt: string | null
   busy: boolean
-  onDecide: (action: ApprovalAction, note?: string) => void
+  onDecide: (action: ApprovalAction, note?: string, scheduledFor?: Date) => void
   onLater?: () => void
   size?: 'sm' | 'default'
 }) {
   const [declining, setDeclining] = React.useState(false)
   const [reason, setReason] = React.useState('')
+  // "Programar" abre o horário (08/12/2026), já preenchido com o fim do silêncio.
+  const [scheduling, setScheduling] = React.useState(false)
+  const [when, setWhen] = React.useState('')
 
-  // Trocou de pedido (camada passou pro próximo): o campo do motivo recomeça.
+  // Trocou de pedido (camada passou pro próximo): os campos recomeçam.
   React.useEffect(() => {
     setDeclining(false)
     setReason('')
+    setScheduling(false)
+    setWhen('')
   }, [approval.id])
+
+  if (scheduling) {
+    const parsed = when ? new Date(when) : null
+    const valid = !!parsed && !Number.isNaN(parsed.getTime())
+    const finish = valid ? new Date(parsed!.getTime() + approval.job.estimatedSeconds * 1000) : null
+    return (
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11.5px] text-muted-foreground">Começar a partir de</span>
+          <input
+            type="datetime-local"
+            className="input-terminal rounded-brutal px-2 py-1 text-xs"
+            value={when}
+            min={toLocalInput(new Date())}
+            autoFocus
+            disabled={busy}
+            onChange={(event) => setWhen(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault()
+                event.stopPropagation()
+                setScheduling(false)
+              }
+            }}
+          />
+        </div>
+        {finish && (
+          <p className="font-mono text-[11.5px] text-muted-foreground">
+            termina ~{formatClock(finish.toISOString())}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size={size}
+            className="btn-acid"
+            disabled={busy || !valid}
+            onClick={() => valid && onDecide('schedule', undefined, parsed!)}
+          >
+            <CalendarClock className="mr-1.5 h-3.5 w-3.5" />
+            Confirmar horário
+          </Button>
+          <Button size={size} variant="ghost" disabled={busy} onClick={() => setScheduling(false)}>
+            Voltar
+          </Button>
+        </div>
+      </div>
+    )
+  }
 
   if (declining) {
     return (
@@ -258,9 +321,17 @@ export function ApprovalButtons({
         Aceitar
       </Button>
       {scheduleAt && (
-        <Button size={size} variant="outline" disabled={busy} onClick={() => onDecide('schedule')}>
+        <Button
+          size={size}
+          variant="outline"
+          disabled={busy}
+          onClick={() => {
+            setWhen(toLocalInput(new Date(scheduleAt)))
+            setScheduling(true)
+          }}
+        >
           <CalendarClock className="mr-1.5 h-3.5 w-3.5" />
-          Programar pra {formatClock(scheduleAt)}
+          Programar
         </Button>
       )}
       <Button
@@ -380,7 +451,7 @@ export function ApprovalModal() {
             scheduleAt={scheduleAt}
             busy={isBusy}
             size="default"
-            onDecide={(action, note) => void decide(current.id, action, note)}
+            onDecide={(action, note, when) => void decide(current.id, action, note, when)}
             onLater={later}
           />
           {isBusy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}

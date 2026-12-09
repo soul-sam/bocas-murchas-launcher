@@ -56,7 +56,7 @@ export function ApprovalList() {
                 approval={approval}
                 scheduleAt={scheduleAt}
                 busy={busy === approval.id}
-                onDecide={(action, note) => void decide(approval.id, action, note)}
+                onDecide={(action, note, when) => void decide(approval.id, action, note, when)}
               />
               {busy === approval.id && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
             </div>
