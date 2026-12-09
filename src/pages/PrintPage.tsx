@@ -1179,26 +1179,9 @@ function QueueCard({
   const [overId, setOverId] = React.useState<string | null>(null)
   /** Erro da ordem manual (ex.: 403 "não sobe a própria peça"), mostrado no card. */
   const [orderError, setOrderError] = React.useState<string | null>(null)
-  /**
-   * Linha "armada" pela alça: só ela fica `draggable`. Assim o arrastar começa
-   * só pela alça e não rouba seleção/cursor dos campos dentro da linha.
-   */
-  const [armedId, setArmedId] = React.useState<string | null>(null)
   const pinnedIds = queue.filter((job) => !!job.pinned).map((job) => job.id)
   // Qualquer ação em andamento trava o arrastar.
   const canDrag = canOperate && busy === null
-
-  // Soltou o botão sem arrastar: desarma.
-  React.useEffect(() => {
-    if (!armedId) return
-    const disarm = (): void => setArmedId(null)
-    window.addEventListener('mouseup', disarm)
-    window.addEventListener('touchend', disarm)
-    return () => {
-      window.removeEventListener('mouseup', disarm)
-      window.removeEventListener('touchend', disarm)
-    }
-  }, [armedId])
 
   // A fila mudou (polling/socket): a linha arrastada pode ter sumido sem
   // `dragend`, então zera o estado do arrastar. Chaveado pelos ids (e ordem),
@@ -1208,7 +1191,6 @@ function QueueCard({
   React.useEffect(() => {
     setDragId(null)
     setOverId(null)
-    setArmedId(null)
   }, [queueKey])
 
   /**
@@ -1278,7 +1260,6 @@ function QueueCard({
     const draggedId = dragId
     setDragId(null)
     setOverId(null)
-    setArmedId(null)
     if (!draggedId || draggedId === targetId || !canDrag) return
     const ids = queue.map((job) => job.id)
     const from = ids.indexOf(draggedId)
@@ -1333,17 +1314,6 @@ function QueueCard({
             return (
               <li
                 key={job.id}
-                draggable={canDrag && armedId === job.id}
-                onDragStart={(event) => {
-                  // Só arrasta quem pegou pela alça (e nada de arrastar no meio de uma ação).
-                  if (!canDrag || armedId !== job.id) {
-                    event.preventDefault()
-                    return
-                  }
-                  event.dataTransfer.effectAllowed = 'move'
-                  event.dataTransfer.setData('text/plain', job.id)
-                  setDragId(job.id)
-                }}
                 onDragOver={(event) => {
                   if (!dragId) return
                   event.preventDefault()
@@ -1362,7 +1332,6 @@ function QueueCard({
                 onDragEnd={() => {
                   setDragId(null)
                   setOverId(null)
-                  setArmedId(null)
                 }}
                 className={cn(
                   'rounded-brutal border bg-void/40 px-3 py-2 transition-colors',
@@ -1372,13 +1341,24 @@ function QueueCard({
               >
                 <div className="flex items-center gap-3">
                   {canOperate && (
+                    // A ALÇA é a origem do arrasto, sempre `draggable` (quando
+                    // pode). Antes a linha virava `draggable` só no mousedown da
+                    // alça; no Electron/Windows o arrasto nativo já tinha
+                    // decidido e cancelava na hora (cursor piscando, nada
+                    // arrastava). A imagem do arrasto é a linha inteira.
                     <span
                       title={canDrag ? 'Arrastar pra mudar a ordem' : undefined}
-                      onMouseDown={() => {
-                        if (canDrag) setArmedId(job.id)
-                      }}
-                      onTouchStart={() => {
-                        if (canDrag) setArmedId(job.id)
+                      draggable={canDrag}
+                      onDragStart={(event) => {
+                        if (!canDrag) {
+                          event.preventDefault()
+                          return
+                        }
+                        event.dataTransfer.effectAllowed = 'move'
+                        event.dataTransfer.setData('text/plain', job.id)
+                        const row = event.currentTarget.closest('li')
+                        if (row) event.dataTransfer.setDragImage(row, 16, 16)
+                        setDragId(job.id)
                       }}
                       className={cn(
                         '-ml-1 shrink-0 text-muted-foreground',

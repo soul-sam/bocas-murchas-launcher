@@ -42,6 +42,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.2.1',
+    headline: 'Impressora: fila por ordem de chegada e nada passa das 22h sem autorização',
+    items: [
+      'Arrastar a peça pela alça pra mudar a ordem da fila voltou a funcionar.',
+      'A fila agora é por ordem de chegada: quem mandou antes imprime antes. Pra mudar a ordem, o operador fixa a peça no topo.',
+      'Peça que terminaria depois das 22h fica parada até o operador local autorizar, ou sai de manhã. Acabou a meia hora de tolerância, e a conta já soma 5 min de aquecimento.',
+      'Vale pra todo mundo, inclusive pra peça do próprio operador local, que pode autorizar a dele.',
+      'Só o operador local vê e decide os pedidos de autorização.'
+    ]
+  },
+  {
     version: '2.2.0',
     headline: 'Impressora: fila por ordem de chegada e nada passa das 22h sem autorização',
     items: [
