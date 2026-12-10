@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { createPortal } from 'react-dom'
+import { dropOrder, passedThreshold } from '@/lib/queue-drag'
 import {
   AlertTriangle,
   ArrowUpToLine,
@@ -1174,33 +1176,100 @@ function QueueCard({
   }
 
   // ---------- Ordem manual (topo fixado) ----------
+  /*
+   * ARRASTAR = EVENTOS DE PONTEIRO ESCUTADOS NO `window` (mouse, dedo, caneta).
+   *
+   * Dez/2026: a fila usava o drag-and-drop nativo do HTML5 no mouse e
+   * `setPointerCapture` na alça pro toque. Na máquina de verdade (launcher,
+   * site e celular) a alça mostrava a mãozinha e nada se mexia — o mesmo
+   * defeito descrito em ui/alca.tsx: escutando na própria alça, o
+   * `pointerdown` chega e nenhum `pointermove` depois. Agora é um caminho só,
+   * igual ao da alça de largura e do cartão arrastável: aperta na alça, a
+   * JANELA escuta até soltar, `blur`/`pointercancel` cancelam. A conta da
+   * ordem nova mora em lib/queue-drag.ts (testada).
+   */
   /** Peça sendo arrastada e a linha sob o cursor (alvo do drop). */
   const [dragId, setDragId] = React.useState<string | null>(null)
   const [overId, setOverId] = React.useState<string | null>(null)
-  /**
-   * Arrasto por TOQUE em andamento (celular: site/APK). O drag-and-drop HTML5
-   * não dispara com o dedo no Chrome Android, então o toque usa pointer
-   * events na alça; o mouse segue no arrasto nativo (ver comentário da alça).
-   */
-  const touchDragRef = React.useRef(false)
+  /** Onde o ponteiro está durante o arrasto (o cartãozinho que segue o cursor). */
+  const [dragPoint, setDragPoint] = React.useState<{ x: number; y: number } | null>(null)
+  /** Aperto na alça: de qual peça, onde começou, e se já virou arrasto. */
+  const pressRef = React.useRef<{ id: string; x: number; y: number; dragging: boolean } | null>(null)
+  const [pressing, setPressing] = React.useState(false)
   /** Erro da ordem manual (ex.: 403 "não sobe a própria peça"), mostrado no card. */
   const [orderError, setOrderError] = React.useState<string | null>(null)
   const pinnedIds = queue.filter((job) => !!job.pinned).map((job) => job.id)
   // Qualquer ação em andamento trava o arrastar.
   const canDrag = canOperate && busy === null
 
-  // A fila mudou (polling/socket): a linha arrastada pode ter sumido sem
-  // `dragend`, então zera o estado do arrastar. Chaveado pelos ids (e ordem),
-  // não pela referência: todo push de estado da impressora (progresso etc.)
-  // troca o array e cancelaria um arrasto no meio sem necessidade.
-  const queueKey = queue.map((job) => job.id).join(',')
-  React.useEffect(() => {
-    touchDragRef.current = false
+  function endPress(): void {
+    pressRef.current = null
+    setPressing(false)
     setDragId(null)
     setOverId(null)
+    setDragPoint(null)
+    unlockBodyForDrag()
+  }
+
+  // A peça arrastada saiu da fila (o despachante pegou, alguém cancelou):
+  // solta. Fila que só mudou de ordem NÃO cancela o arrasto no meio — antes
+  // qualquer mudança de ordem vinda do socket derrubava quem estava arrastando.
+  const queueKey = queue.map((job) => job.id).join(',')
+  React.useEffect(() => {
+    const press = pressRef.current
+    if (press && !queueKey.split(',').includes(press.id)) endPress()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queueKey])
 
-  /** Linha da fila sob o dedo (pela posição na tela; com pointer capture o alvo do evento é sempre a alça). */
+  // O soltar roda dentro do listener da janela: precisa da versão de AGORA
+  // (fila, permissão, ocupado), não da do render em que o aperto começou.
+  const dropRef = React.useRef<(draggedId: string, targetId: string) => void>(() => undefined)
+
+  React.useEffect(() => {
+    if (!pressing) return
+
+    const move = (event: PointerEvent): void => {
+      const press = pressRef.current
+      if (!press) return
+      if (!press.dragging) {
+        if (!passedThreshold(event.clientX - press.x, event.clientY - press.y)) return
+        press.dragging = true
+        setDragId(press.id)
+        lockBodyForDrag()
+      }
+      setDragPoint({ x: event.clientX, y: event.clientY })
+      const target = rowIdAt(event.clientX, event.clientY)
+      setOverId((prev) => (prev === target ? prev : target))
+    }
+
+    const up = (event: PointerEvent): void => {
+      const press = pressRef.current
+      const target = press?.dragging ? rowIdAt(event.clientX, event.clientY) : null
+      endPress()
+      if (press && target) dropRef.current(press.id, target)
+    }
+
+    const cancel = (): void => endPress()
+
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
+    // Alt+tab no meio do arrasto: sem isto a peça seguiria o cursor na volta.
+    window.addEventListener('blur', cancel)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+      window.removeEventListener('blur', cancel)
+      unlockBodyForDrag()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pressing])
+
+  // Desmontar no meio do arrasto não deixa cursor/seleção presos no body.
+  React.useEffect(() => unlockBodyForDrag, [])
+
+  /** Linha da fila sob o ponteiro (pela posição na tela, não pelo alvo do evento). */
   function rowIdAt(x: number, y: number): string | null {
     const el = document.elementFromPoint(x, y)
     const row = el instanceof Element ? el.closest<HTMLElement>('li[data-job-id]') : null
@@ -1267,23 +1336,20 @@ function QueueCard({
 
   /**
    * Soltou `draggedId` em cima de `targetId`: a arrastada ocupa a posição do
-   * alvo e TUDO do topo até ela vira o topo fixado (o servidor substitui o
-   * topo por essa lista; o resto segue a ordem automática).
+   * alvo e TUDO do topo até ela vira o topo fixado (ver `dropOrder`).
    */
-  function dropOn(targetId: string): void {
-    const draggedId = dragId
-    setDragId(null)
-    setOverId(null)
-    if (!draggedId || draggedId === targetId || !canDrag) return
-    const ids = queue.map((job) => job.id)
-    const from = ids.indexOf(draggedId)
-    const to = ids.indexOf(targetId)
-    if (from < 0 || to < 0) return
-    ids.splice(from, 1)
-    ids.splice(to, 0, draggedId)
-    const top = ids.slice(0, to + 1)
-    void sendOrder(draggedId, top, 'Não deu pra mudar a ordem')
+  function dropOn(draggedId: string, targetId: string): void {
+    if (!canDrag) return
+    const top = dropOrder(
+      queue.map((job) => job.id),
+      draggedId,
+      targetId
+    )
+    if (top) void sendOrder(draggedId, top, 'Não deu pra mudar a ordem')
   }
+  dropRef.current = dropOn
+
+  const draggedJob = dragId ? queue.find((job) => job.id === dragId) ?? null : null
 
   return (
     <div className="card-gradient rounded-brutal p-4">
@@ -1329,25 +1395,6 @@ function QueueCard({
               <li
                 key={job.id}
                 data-job-id={job.id}
-                onDragOver={(event) => {
-                  if (!dragId) return
-                  event.preventDefault()
-                  event.dataTransfer.dropEffect = 'move'
-                  if (overId !== job.id) setOverId(job.id)
-                }}
-                onDragLeave={(event) => {
-                  // Passar por cima de um filho da própria linha não é "sair".
-                  if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
-                  if (overId === job.id) setOverId(null)
-                }}
-                onDrop={(event) => {
-                  event.preventDefault()
-                  dropOn(job.id)
-                }}
-                onDragEnd={() => {
-                  setDragId(null)
-                  setOverId(null)
-                }}
                 className={cn(
                   'rounded-brutal border bg-void/40 px-3 py-2 transition-colors',
                   dropTarget ? 'border-acid ring-1 ring-acid' : 'border-line',
@@ -1356,61 +1403,22 @@ function QueueCard({
               >
                 <div className="flex items-center gap-3">
                   {canOperate && (
-                    // A ALÇA é a origem do arrasto, sempre `draggable` (quando
-                    // pode). Antes a linha virava `draggable` só no mousedown da
-                    // alça; no Electron/Windows o arrasto nativo já tinha
-                    // decidido e cancelava na hora (cursor piscando, nada
-                    // arrastava). A imagem do arrasto é a linha inteira.
+                    // A ALÇA só COMEÇA o arrasto; quem acompanha até soltar é a
+                    // janela (efeito do `pressing` acima). `touch-action: none`
+                    // pro dedo não rolar a página no lugar; o preventDefault
+                    // corta seleção de texto e o arrasto nativo do navegador.
                     <span
                       title={canDrag ? 'Arrastar pra mudar a ordem' : undefined}
-                      draggable={canDrag}
-                      onDragStart={(event) => {
-                        if (!canDrag || touchDragRef.current) {
-                          event.preventDefault()
-                          return
-                        }
-                        event.dataTransfer.effectAllowed = 'move'
-                        event.dataTransfer.setData('text/plain', job.id)
-                        const row = event.currentTarget.closest('li')
-                        if (row) event.dataTransfer.setDragImage(row, 16, 16)
-                        setDragId(job.id)
-                      }}
-                      // Toque/caneta: arrasto próprio por pointer events. A alça
-                      // tem `touch-action: none` pro navegador não rolar a página
-                      // no lugar; o capture mantém os eventos na alça e o alvo
-                      // sai da posição do dedo (rowIdAt).
                       onPointerDown={(event) => {
-                        if (event.pointerType === 'mouse' || !canDrag) return
+                        if (!canDrag) return
+                        if (event.pointerType === 'mouse' && event.button !== 0) return
                         event.preventDefault()
-                        event.currentTarget.setPointerCapture(event.pointerId)
-                        touchDragRef.current = true
-                        setDragId(job.id)
-                        setOverId(null)
-                      }}
-                      onPointerMove={(event) => {
-                        if (!touchDragRef.current) return
-                        const target = rowIdAt(event.clientX, event.clientY)
-                        if (target !== overId) setOverId(target)
-                      }}
-                      onPointerUp={(event) => {
-                        if (!touchDragRef.current) return
-                        touchDragRef.current = false
-                        const target = rowIdAt(event.clientX, event.clientY)
-                        if (target) dropOn(target)
-                        else {
-                          setDragId(null)
-                          setOverId(null)
-                        }
-                      }}
-                      onPointerCancel={() => {
-                        if (!touchDragRef.current) return
-                        touchDragRef.current = false
-                        setDragId(null)
-                        setOverId(null)
+                        pressRef.current = { id: job.id, x: event.clientX, y: event.clientY, dragging: false }
+                        setPressing(true)
                       }}
                       className={cn(
                         // Área de toque maior que o ícone (dedo ≠ cursor).
-                        '-my-2 -ml-2 shrink-0 touch-none p-2 text-muted-foreground',
+                        '-my-2 -ml-2 shrink-0 touch-none select-none p-2 text-muted-foreground',
                         canDrag ? 'cursor-grab active:cursor-grabbing' : 'opacity-40'
                       )}
                     >
@@ -1665,8 +1673,36 @@ function QueueCard({
           })}
         </ul>
       )}
+
+      {/* A peça "na mão": segue o ponteiro pra ninguém achar que nada se mexeu.
+          No body (portal) porque `fixed` dentro de ancestral com transform
+          deixa de ser relativo à tela; `pointer-events-none` pra não virar o
+          alvo do `elementFromPoint`. */}
+      {draggedJob &&
+        dragPoint &&
+        createPortal(
+          <div
+            className="pointer-events-none fixed z-50 max-w-[240px] truncate rounded-brutal border border-acid bg-void px-2 py-1 font-display text-xs text-foreground"
+            style={{ left: dragPoint.x + 14, top: dragPoint.y + 10 }}
+          >
+            {draggedJob.title}
+          </div>,
+          document.body
+        )}
     </div>
   )
+}
+
+/** Cursor de "segurando" e sem seleção de texto na tela toda enquanto arrasta. */
+function lockBodyForDrag(): void {
+  document.body.style.cursor = 'grabbing'
+  document.body.style.userSelect = 'none'
+}
+
+/** Desfaz `lockBodyForDrag`. Seguro de chamar sempre (estilo grudado no body trava o app). */
+function unlockBodyForDrag(): void {
+  document.body.style.cursor = ''
+  document.body.style.userSelect = ''
 }
 
 /** "hoje 21:40", "quinta 21:40", "12/09 21:40". */

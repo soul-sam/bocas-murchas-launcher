@@ -67,6 +67,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.5.1',
+    date: '2026-12-10',
+    categories: ['impressora'],
+    headline: 'Impressora: arrastar a fila voltou a funcionar',
+    items: [
+      'Mudar a ordem da fila arrastando pela alça funciona de novo no launcher, no site e no celular.',
+      'Enquanto você arrasta, o nome da peça acompanha o cursor e a linha onde ela vai cair fica marcada.'
+    ]
+  },
+  {
     version: '2.5.0',
     date: '2026-12-09',
     headline: 'O sininho virou página, com o histórico de atualizações',
