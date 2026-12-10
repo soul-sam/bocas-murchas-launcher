@@ -67,6 +67,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.6.1',
+    date: '2026-12-10',
+    categories: ['impressora'],
+    headline: 'Peça de uma cor não sai mais no ar',
+    items: [
+      'Peça de uma cor mandada pela fila às vezes "imprimia" sem filamento nenhum. Agora a impressora puxa o rolo do slot 1 sozinha antes de começar.'
+    ],
+    note: 'Se a peça anterior foi cancelada no meio, a impressora pode levar uns minutos recolhendo o filamento que sobrou no bico antes de puxar o certo. É só esperar.'
+  },
+  {
     version: '2.6.0',
     date: '2026-12-10',
     categories: ['impressora'],
