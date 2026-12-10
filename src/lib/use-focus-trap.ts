@@ -17,6 +17,11 @@ export function useFocusTrap<T extends HTMLElement>(
   onEscape?: () => void
 ): React.RefObject<T> {
   const ref = React.useRef<T>(null)
+  // Por ref, e não como dependência: um `onEscape` que muda de identidade com o
+  // alvo aberto reiniciava o efeito, e o foco pulava de volta pra cá no meio
+  // de outra camada (abrir uma foto por cima do perfil fazia isso).
+  const escapeRef = React.useRef(onEscape)
+  escapeRef.current = onEscape
 
   React.useEffect(() => {
     if (!active) return
@@ -30,7 +35,7 @@ export function useFocusTrap<T extends HTMLElement>(
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         event.stopPropagation()
-        onEscape?.()
+        escapeRef.current?.()
         return
       }
       if (event.key !== 'Tab') return
@@ -60,7 +65,7 @@ export function useFocusTrap<T extends HTMLElement>(
       root.removeEventListener('keydown', onKey)
       previous?.focus?.()
     }
-  }, [active, onEscape])
+  }, [active])
 
   return ref
 }

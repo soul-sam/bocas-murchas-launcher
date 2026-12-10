@@ -78,7 +78,7 @@ import { NameEmoji } from './NameEmoji'
 import { SupremeColorPicker } from './supreme/SupremeColorPicker'
 import { ownedNameColors, supremeColorSample, type OwnedColor } from '@/lib/supreme-shop'
 import { parseGradient } from '@/lib/name-gradient'
-import { ProfileHero, ProfileIdentity } from './ProfileCard'
+import { ProfileHero, ProfileIdentity, ProfileNote } from './ProfileCard'
 import { TimeDoCoracao } from '@/components/futebol/TimeDoCoracao'
 
 /**
@@ -488,6 +488,22 @@ export function ProfileEditor({ open, onClose }: { open: boolean; onClose: () =>
                 frame={user?.avatarFrame}
                 level={profile?.level ?? null}
                 progress={progress}
+                identity={
+                  <ProfileIdentity
+                    size="phone"
+                    name={displayName.trim() || 'Sem nome'}
+                    username={user?.username ?? ''}
+                    pronouns={pronouns.trim() || null}
+                    color={color}
+                    gradient={user?.profileGradient}
+                    nameEffect={user?.nameEffect}
+                    emoji={user?.emoji}
+                    emoji2={user?.emoji2}
+                    titleId={user?.title}
+                    titleName={cosmeticName(user?.title)}
+                    role={user?.role}
+                  />
+                }
                 bannerOverlay={
                   <MediaControls
                     kind="banner"
@@ -518,21 +534,7 @@ export function ProfileEditor({ open, onClose }: { open: boolean; onClose: () =>
                 }
               />
               <div className="px-4 pb-4 pt-3">
-                <ProfileIdentity
-                  size="phone"
-                  name={displayName.trim() || 'Sem nome'}
-                  username={user?.username ?? ''}
-                  pronouns={pronouns.trim() || null}
-                  color={color}
-                  gradient={user?.profileGradient}
-                  nameEffect={user?.nameEffect}
-                  emoji={user?.emoji}
-                  emoji2={user?.emoji2}
-                  titleId={user?.title}
-                  titleName={cosmeticName(user?.title)}
-                  role={user?.role}
-                  customStatus={customStatus.trim() || null}
-                />
+                <ProfileNote text={customStatus.trim() || null} modal />
               </div>
             </div>
 

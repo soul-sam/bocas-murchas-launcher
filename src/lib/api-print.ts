@@ -295,6 +295,12 @@ export interface PrintFilament {
   swaps?: SwapRequestRow[]
 }
 
+export interface PrintStats {
+  pieces: number
+  seconds: number
+  grams: number
+}
+
 export interface PrintGalleryItem {
   id: string
   title: string
@@ -662,6 +668,10 @@ export const printApi = {
       { token }
     )
   },
+
+  /** Peças prontas, horas e filamento de alguém (topo do mural no perfil). */
+  stats: (token: string | null, userId: string) =>
+    request<{ stats: PrintStats }>(`/print/stats/${encodeURIComponent(userId)}`, { token }),
 
   filament: (token: string | null) => request<PrintFilament>('/print/filament', { token }),
 

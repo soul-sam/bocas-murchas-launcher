@@ -67,6 +67,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.6.0',
+    date: '2026-12-10',
+    categories: ['impressora'],
+    headline: 'Perfil de cara nova, com mural de impressões',
+    items: [
+      'O nome agora fica do lado da foto, no cartão e no perfil completo.',
+      'Murchos mostra tudo que a pessoa tem: carteira, Banco e itens da lojinha, menos a dívida. É o mesmo número do Dashboard do Banco.',
+      'O perfil mostra as 3 conquistas que você escolheu na vitrine. Vaga vazia é preenchida com as suas mais raras.',
+      '"Ver todas", no perfil completo, abre só as conquistas daquela pessoa.',
+      'Aniversário, Futebol e Jogos ganharam espaço próprio, e a hora local saiu.',
+      'Quem é da impressora tem a aba Impressões no perfil completo: horas, peças, filamento e o mural de tudo que já ficou pronto.',
+      'Esc com uma foto ampliada fecha só a foto, e não mais o perfil que está atrás.'
+    ]
+  },
+  {
     version: '2.5.1',
     date: '2026-12-10',
     categories: ['impressora'],

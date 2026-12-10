@@ -118,63 +118,6 @@ export function localTimeIn(timeZone: string | null | undefined): string | null 
   }
 }
 
-/**
- * A diferença de horas em relação a quem está olhando.
- *
- * É o que responde de verdade "posso chamar ele agora?": saber que são 04:12
- * lá só ajuda depois de fazer a conta. Devolve null quando é o mesmo fuso —
- * não faz sentido escrever "0h de diferença".
- */
-export function hourDifference(timeZone: string | null | undefined): number | null {
-  if (!timeZone) return null
-
-  const now = new Date()
-  const there = zonedOffsetMinutes(now, timeZone)
-  const here = zonedOffsetMinutes(now, detectTimezone())
-  if (there === null || here === null) return null
-
-  const diff = Math.round((there - here) / 60)
-  return diff === 0 ? null : diff
-}
-
-/**
- * Offset de um fuso em minutos, medido pelo próprio Intl.
- *
- * O truque: formata o MESMO instante no fuso alvo e lê de volta como se fosse
- * UTC. A diferença entre os dois é o offset — com horário de verão já
- * aplicado, porque foi o Intl que formatou.
- */
-function zonedOffsetMinutes(date: Date, timeZone: string): number | null {
-  try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    }).formatToParts(date)
-
-    const get = (type: string): number => Number(parts.find((p) => p.type === type)?.value ?? NaN)
-
-    const asUtc = Date.UTC(
-      get('year'),
-      get('month') - 1,
-      get('day'),
-      get('hour'),
-      get('minute'),
-      get('second')
-    )
-    if (!Number.isFinite(asUtc)) return null
-
-    return Math.round((asUtc - date.getTime()) / 60_000)
-  } catch {
-    return null
-  }
-}
-
 /** O fuso desta máquina. Serve de padrão e do botão "usar o meu". */
 export function detectTimezone(): string {
   try {

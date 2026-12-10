@@ -238,17 +238,25 @@ export function OverlayProvider({ children }: { children: React.ReactNode }) {
       if (ctrl && (event.key === '/' || event.key === '?')) {
         event.preventDefault()
         setShortcutsOpen((prev) => !prev)
-        return
-      }
-
-      if (event.key === 'Escape' && lightbox) {
-        event.preventDefault()
-        setLightbox(null)
       }
     }
 
     window.addEventListener('keydown', handle)
     return () => window.removeEventListener('keydown', handle)
+  }, [])
+
+  // Na CAPTURA: a foto fica por cima de tudo, então o Esc é dela antes de ser
+  // do diálogo de trás, que ainda está com o foco e fecharia no lugar dela.
+  React.useEffect(() => {
+    if (!lightbox) return
+    const handle = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setLightbox(null)
+    }
+    window.addEventListener('keydown', handle, true)
+    return () => window.removeEventListener('keydown', handle, true)
   }, [lightbox])
 
   const value = React.useMemo<OverlayContextValue>(

@@ -1,10 +1,12 @@
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { Clock, Copy, Film, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { resolveAssetUrl } from '@/lib/api'
 import { formatSeconds, printApi, type PrintGalleryItem } from '@/lib/api-print'
 import { useAuth } from '@/lib/auth-context'
 import { useOverlays } from '@/lib/overlay-context'
+import { useFocusTrap } from '@/lib/use-focus-trap'
 import { cn } from '@/lib/utils'
 import { FilamentChips, PrintThumb, gramsLabel } from './print-bits'
 
@@ -15,19 +17,31 @@ import { FilamentChips, PrintThumb, gramsLabel } from './print-bits'
  * de antes da câmera, ou que a câmera perdeu, mostra a miniatura do
  * fatiador. Clicar abre o detalhe com o timelapse, quando existe, e o
  * "quero uma igual" — que usa o MESMO arquivo, na cota de quem clicou.
+ *
+ * Com `userId` mostra só as peças daquela pessoa: é o mural do perfil dela.
  */
-export function GalleryTab({ canQueue }: { canQueue: boolean }) {
+export function GalleryTab({
+  canQueue,
+  userId,
+  empty
+}: {
+  canQueue: boolean
+  userId?: string
+  /** O que dizer sem nenhuma peça; o padrão fala do mural do grupo. */
+  empty?: React.ReactNode
+}) {
   const { token } = useAuth()
   const [items, setItems] = React.useState<PrintGalleryItem[] | null>(null)
   const [next, setNext] = React.useState<string | null>(null)
   const [loadingMore, setLoadingMore] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [open, setOpen] = React.useState<PrintGalleryItem | null>(null)
+  const closeDetail = React.useCallback(() => setOpen(null), [])
 
   React.useEffect(() => {
     let alive = true
     printApi
-      .gallery(token)
+      .gallery(token, { userId })
       .then((res) => {
         if (!alive) return
         setItems(res.items)
@@ -39,13 +53,13 @@ export function GalleryTab({ canQueue }: { canQueue: boolean }) {
     return () => {
       alive = false
     }
-  }, [token])
+  }, [token, userId])
 
   async function more(): Promise<void> {
     if (!next) return
     setLoadingMore(true)
     try {
-      const res = await printApi.gallery(token, { before: next })
+      const res = await printApi.gallery(token, { before: next, userId })
       setItems((prev) => [...(prev ?? []), ...res.items])
       setNext(res.nextBefore)
     } finally {
@@ -62,6 +76,7 @@ export function GalleryTab({ canQueue }: { canQueue: boolean }) {
     )
   }
 
+  if (items.length === 0 && empty) return <>{empty}</>
   if (items.length === 0) {
     return (
       <div className="rounded-brutal border-2 border-dashed border-line-strong p-6 text-center">
@@ -104,8 +119,9 @@ export function GalleryTab({ canQueue }: { canQueue: boolean }) {
               <div className="px-2 py-1.5">
                 <p className="truncate font-display text-sm text-foreground">{item.title}</p>
                 <p className="truncate text-[11px] text-muted-foreground">
-                  {item.owner.displayName}
-                  {item.billedSeconds ? ` · ${formatSeconds(item.billedSeconds)}` : ''}
+                  {[userId ? null : item.owner.displayName, item.billedSeconds ? formatSeconds(item.billedSeconds) : null]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
               </div>
             </button>
@@ -122,7 +138,7 @@ export function GalleryTab({ canQueue }: { canQueue: boolean }) {
         </div>
       )}
 
-      {open && <GalleryDetail item={open} canQueue={canQueue} onClose={() => setOpen(null)} />}
+      {open && <GalleryDetail item={open} canQueue={canQueue} onClose={closeDetail} />}
     </div>
   )
 }
@@ -142,13 +158,9 @@ function GalleryDetail({
   const [busy, setBusy] = React.useState(false)
   const [note, setNote] = React.useState<{ ok: boolean; text: string } | null>(null)
 
-  React.useEffect(() => {
-    const handle = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handle)
-    return () => window.removeEventListener('keydown', handle)
-  }, [onClose])
+  // Foco preso aqui dentro: aberto por cima do perfil, o Esc tem que fechar a
+  // peça, e não o perfil que está atrás.
+  const panelRef = useFocusTrap<HTMLDivElement>(true, onClose)
 
   async function reprint(): Promise<void> {
     setBusy(true)
@@ -167,12 +179,20 @@ function GalleryDetail({
   const timelapse = resolveAssetUrl(item.timelapseUrl ?? undefined)
   const grams = gramsLabel(item.grams)
 
-  return (
+  // No body, e não aqui: o perfil tem rolagem e desfoque próprios, e a janela
+  // precisa passar por cima dele.
+  return createPortal(
     <div
+      ref={panelRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.title}
       onClick={(event) => {
+        // O clique sobe pela árvore do React até o véu do perfil.
+        event.stopPropagation()
         if (event.target === event.currentTarget) onClose()
       }}
-      className="fixed inset-0 z-dialogo flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-perfil flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
     >
       <div className="card-acid relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-brutal">
         <button
@@ -246,6 +266,7 @@ function GalleryDetail({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

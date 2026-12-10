@@ -169,7 +169,15 @@ export interface GamificationProfile {
   levelXp: number
   /** Quanto XP o nível atual pede pra virar o próximo. */
   nextLevelXp: number
+  /** Só a carteira. O que o perfil mostra é `netWorth`. */
   coins: number
+  /**
+   * Patrimônio: carteira + Banco + itens da lojinha − dívida, o mesmo número
+   * do dashboard do Banco. Ausente em API antiga. Pode ser negativo.
+   */
+  netWorth?: number
+  /** Quantas conquistas existem no catálogo. Ausente em API antiga. */
+  badgesTotal?: number
   streak: number
   bestStreak: number
   lastCheckIn: string | null

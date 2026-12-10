@@ -274,6 +274,15 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
     }
   }, [token])
 
+  /**
+   * Perfil que volta de compra, presente e check-in não traz `netWorth` nem
+   * `badgesTotal` (só o /me traz): junta por cima em vez de trocar, senão o
+   * perfil cairia pro saldo da carteira até a próxima busca.
+   */
+  const mergeProfile = React.useCallback((next: GamificationProfile | null | undefined) => {
+    if (next) setProfile((prev) => ({ ...prev, ...next }))
+  }, [])
+
   const refreshTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const scheduleRefresh = React.useCallback(() => {
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current)
@@ -305,7 +314,7 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
       try {
         const res = await api.checkin(token)
         if (cancelled) return
-        if (res.profile) setProfile(res.profile)
+        mergeProfile(res.profile)
         if (res.awarded) {
           pushToast({
             kind: 'checkin',
@@ -398,7 +407,7 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
     async (cosmeticId: string): Promise<ShopItem> => {
       if (!token) throw new ApiError(401, 'Sem sessão')
       const res = await api.buy(token, cosmeticId)
-      if (res.profile) setProfile(res.profile)
+      mergeProfile(res.profile)
       setShop((prev) =>
         prev
           ? {
@@ -420,7 +429,7 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
     async (cosmeticId: string): Promise<ShopRefundResult> => {
       if (!token) throw new ApiError(401, 'Sem sessão')
       const res = await api.refund(token, cosmeticId)
-      if (res.profile) setProfile(res.profile)
+      mergeProfile(res.profile)
       // O reembolso pode ter tirado o item de um slot (e a cor do nome): a
       // vitrine inteira volta do servidor em vez de adivinhar aqui.
       await loadShop()
@@ -433,7 +442,7 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
     async (cosmeticId: string, toUserId: string, message?: string): Promise<GiftResult> => {
       if (!token) throw new ApiError(401, 'Sem sessão')
       const res = await api.gift(token, cosmeticId, toUserId, message)
-      if (res.profile) setProfile(res.profile)
+      mergeProfile(res.profile)
       setShop((prev) => (prev ? { ...prev, coins: res.gift.coins, carta: res.carta ?? prev.carta } : prev))
       return res.gift
     },

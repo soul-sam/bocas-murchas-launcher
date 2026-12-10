@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Zap, Shield, ExternalLink, Swords, Cake, Clock, Pencil, ChevronRight } from 'lucide-react'
+import { Zap, Shield, ExternalLink, Swords, Cake, Pencil, ChevronRight } from 'lucide-react'
 import {
   MurchosIcon,
   StreakIcon,
@@ -10,12 +10,15 @@ import {
 } from '@/lib/bocas-icons'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { UserAvatar } from '@/components/ui/avatar'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Hint } from '@/components/ui/tooltip'
 import { parseFavoriteGames, parseLinks, resolveAssetUrl } from '@/lib/api'
 import {
   formatCompact,
   type GamificationProfile,
+  RARITY_COLOR,
+  RARITY_LABEL,
   nameStyle,
   nameGradientClass,
   SUPREME_IDS
@@ -28,12 +31,8 @@ import { useLayout } from '@/lib/layout-context'
 import { useChat } from '@/lib/chat-context'
 import { useMembers, type Member } from '@/lib/members-context'
 import { openExternal } from '@/lib/rich-text'
-import {
-  formatBirthday,
-  hourDifference,
-  isBirthdayToday,
-  localTimeIn
-} from '@/lib/profile-extras'
+import { formatBirthday, isBirthdayToday } from '@/lib/profile-extras'
+import { showcaseBadges } from '@/lib/profile-showcase'
 import { Flag } from '@/components/lingua/Flag'
 import { LANG_NAME } from '@/lib/lingua-ui'
 import { GameIcon, gameLabel } from './GameIcon'
@@ -52,6 +51,8 @@ import { BetPopover } from './BetPopover'
 import { ChessBlock } from './ChessBlock'
 import { StatusText } from './AwayBadge'
 import { BotBadge } from './BotBadge'
+import { PersonAchievementsModal } from './PersonAchievementsModal'
+import { ProfilePrints } from './ProfilePrints'
 
 /**
  * O PERFIL — o cartao de uma pessoa no Bocas, em duas molduras.
@@ -62,7 +63,8 @@ import { BotBadge } from './BotBadge'
  *  - <ProfileBody>  o conteudo, que o popover e o modal (ProfileModal)
  *                   desenham com `variant` diferente. Um componente so, pra
  *                   que um campo novo entre nos dois de uma vez.
- *  - <ProfileHero>  capa + avatar + anel de nivel + acoes, SEM dados de
+ *  - <ProfileHero>  capa + acoes + avatar com anel de nivel e, do lado dele,
+ *                   o nome (`identity`), SEM dados de
  *                   contexto. E o pedaco que o editor de perfil tambem
  *                   desenha como previa — o que a pessoa ve enquanto edita e
  *                   literalmente o que os outros vao ver.
@@ -105,28 +107,31 @@ export type ProfileVariant = 'modal' | 'popover'
 const HERO = {
   modal: {
     banner: 'h-44',
+    identity: 'pt-14',
     ring: 128,
     stroke: 4,
     avatar: 'h-28 w-28 border-2',
-    lift: '-mt-16',
+    lift: '-mt-14',
     pad: 'px-6',
     label: 'text-xs leading-5 px-2 -bottom-2.5'
   },
   phone: {
     banner: 'h-36',
+    identity: 'pt-11',
     ring: 104,
     stroke: 3,
     avatar: 'h-[88px] w-[88px] border-2',
-    lift: '-mt-12',
+    lift: '-mt-10',
     pad: 'px-4',
     label: 'text-xs leading-5 px-2 -bottom-2.5'
   },
   popover: {
     banner: 'h-24',
+    identity: 'pt-9',
     ring: 84,
     stroke: 3,
     avatar: 'h-[72px] w-[72px] border-2',
-    lift: '-mt-10',
+    lift: '-mt-8',
     pad: 'px-4',
     label: undefined
   }
@@ -200,7 +205,9 @@ export interface ProfileHeroProps {
   variant: ProfileVariant
   /** Modal em janela de celular: medidas intermediarias. */
   phone?: boolean
-  /** Botoes a direita do avatar, na linha da base da capa. */
+  /** Nome, arroba e titulo, a direita da foto e abaixo da capa. */
+  identity?: React.ReactNode
+  /** Botoes no canto de baixo da capa, a direita. */
   actions?: React.ReactNode
   /** Clique na capa/foto (abrir no lightbox, trocar no editor). */
   onBannerClick?: () => void
@@ -224,6 +231,7 @@ export function ProfileHero({
   progress = 0,
   variant,
   phone,
+  identity,
   actions,
   onBannerClick,
   onAvatarClick,
@@ -279,9 +287,22 @@ export function ProfileHero({
           }}
         />
         {bannerOverlay}
+        {/* Em cima da capa, e nao do lado da foto: ali e o lugar do nome, e
+            num cartao de 320px os dois nao cabem juntos. */}
+        {actions && (
+          <div
+            className={cn(
+              'absolute bottom-2 right-0 flex flex-wrap items-center justify-end gap-2',
+              size.pad
+            )}
+            style={{ maxWidth: `calc(100% - ${size.ring}px)` }}
+          >
+            {actions}
+          </div>
+        )}
       </div>
 
-      <div className={cn('flex items-end justify-between gap-3', size.pad, size.lift)}>
+      <div className={cn('flex items-start gap-3.5', size.pad, size.lift)}>
         <div className="relative shrink-0">
           {level != null ? (
             <LevelRing
@@ -324,11 +345,7 @@ export function ProfileHero({
           {avatarOverlay}
         </div>
 
-        {actions && (
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 pb-1.5">
-            {actions}
-          </div>
-        )}
+        {identity && <div className={cn('min-w-0 flex-1', size.identity)}>{identity}</div>}
       </div>
     </div>
   )
@@ -369,12 +386,14 @@ export function ProfileBody({
   const { isPhone } = useLayout()
   const { user } = useAuth()
   const { activityOf } = useActivity()
-  const { profile: myProfile, profileOf, cosmeticName } = useGamification()
-  const { cargosOf } = useCargos()
+  const { profile: myProfile, refresh: refreshMine, profileOf, cosmeticName } = useGamification()
+  const { cargosOf, can } = useCargos()
   const { byId } = useMembers()
   const overlays = useOverlaysOptional()
 
   const [remote, setRemote] = React.useState<GamificationProfile | null>(null)
+  const [badgesOpen, setBadgesOpen] = React.useState(false)
+  const closeBadges = React.useCallback(() => setBadgesOpen(false), [])
 
   const isSelf = member.id === user?.id
   const color = member.profileColor ?? null
@@ -382,9 +401,16 @@ export function ProfileBody({
   const activity = member.isOnline ? activityOf(member.id) : undefined
   const title = cosmeticName(member.title)
   const cargos = cargosOf(member.id)
+  // Quem é da impressora: qualquer cargo que abra a aba dela (rachou ou opera).
+  const printer = modal && cargos.some((cargo) => cargo.permissions.includes('print'))
   const inMatch = !isSelf && activity?.game === 'lol' && activity.phase === 'in-progress'
   const sponsor = member.sponsorId ? byId[member.sponsorId] : undefined
   const since = formatSince(member.createdAt)
+
+  // O saldo da carteira chega ao vivo, o patrimônio não: rebusca o meu ao abrir.
+  React.useEffect(() => {
+    if (open && isSelf) void refreshMine()
+  }, [open, isSelf, refreshMine])
 
   React.useEffect(() => {
     if (!open || isSelf) return
@@ -407,6 +433,61 @@ export function ProfileBody({
   const bannerUrl = resolveAssetUrl(member.banner)
   const avatarUrl = resolveAssetUrl(member.avatar)
   const pad = modal ? (isPhone ? 'px-4' : 'px-6') : 'px-4'
+
+  const overview = (
+    <>
+      {/* --------------------------------------------------- GAMIFICAÇÃO */}
+      {gp &&
+        (modal ? (
+          <div className="flex flex-col gap-2">
+            <LevelStrip profile={gp} modal />
+            <StatsGrid profile={gp} />
+          </div>
+        ) : (
+          <CompactStats profile={gp} />
+        ))}
+
+      {gp?.languages && gp.languages.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="Línguas estudadas">
+          {gp.languages.map((l) => (
+            <Hint key={l.lang} label={`${LANG_NAME[l.lang]} · ${l.level}`}>
+              <span className="inline-flex">
+                <Flag lang={l.lang} size={modal ? 18 : 14} />
+              </span>
+            </Hint>
+          ))}
+        </div>
+      )}
+
+      {gp && gp.badges.length > 0 && (
+        <BadgesSection
+          profile={gp}
+          modal={modal}
+          onOpenAll={modal ? () => setBadgesOpen(true) : undefined}
+        />
+      )}
+
+      {/* --------------------------------------------------------- SOBRE */}
+      <AboutSection
+        member={member}
+        modal={modal}
+        isSelf={isSelf}
+        onEdit={
+          isSelf && overlays
+            ? () => {
+                overlays.openProfileEditor()
+                onNavigate?.()
+              }
+            : undefined
+        }
+      />
+
+      {/* Xadrez só no modal: o popover é resumo, e o bloco do chess.com
+          (com formulário de vincular, no próprio) o deixava do tamanho da
+          janela. */}
+      {modal && <ChessBlock userId={member.id} isSelf={isSelf} open={open} />}
+    </>
+  )
 
   return (
     <div className={cn('flex flex-col', modal ? 'text-sm' : 'text-[13px]')}>
@@ -431,6 +512,22 @@ export function ProfileBody({
         }
         bannerClickLabel={`Ver a capa de ${member.displayName}`}
         avatarClickLabel={`Ver a foto de ${member.displayName}`}
+        identity={
+          <ProfileIdentity
+            size={modal ? (isPhone ? 'phone' : 'modal') : 'popover'}
+            name={member.displayName}
+            username={member.username}
+            pronouns={member.pronouns}
+            color={color}
+            gradient={member.profileGradient}
+            nameEffect={member.nameEffect}
+            emoji={member.emoji}
+            emoji2={member.emoji2}
+            titleId={member.title}
+            titleName={title}
+            role={member.role}
+          />
+        }
         actions={
           <Actions
             member={member}
@@ -443,101 +540,45 @@ export function ProfileBody({
       />
 
       <div className={cn('flex flex-col', pad, modal ? 'mt-3 gap-5 pb-6' : 'mt-2 gap-3 pb-4')}>
-        {/* ---------------------------------------------------- IDENTIDADE */}
-        <ProfileIdentity
-          size={modal ? (isPhone ? 'phone' : 'modal') : 'popover'}
-          name={member.displayName}
-          username={member.username}
-          pronouns={member.pronouns}
-          color={color}
-          gradient={member.profileGradient}
-          nameEffect={member.nameEffect}
-          emoji={member.emoji}
-          emoji2={member.emoji2}
-          titleId={member.title}
-          titleName={title}
-          role={member.role}
-          customStatus={member.customStatus}
-          after={
-            activity && (
-              <div className="mt-1 rounded-brutal border border-burn/40 bg-burn/[0.06] px-2.5 py-1.5">
+        {/* CARGOS. Ficam aqui em cima, e não junto das badges lá embaixo:
+            badge é o que a pessoa conquistou jogando; cargo é o que ela É no
+            grupo — quem rachou a impressora, quem opera a máquina. Ordem de
+            prioridade, que é a que o servidor manda. */}
+        {(cargos.length > 0 || member.customStatus || activity) && (
+          <div className="flex flex-col gap-2">
+            {cargos.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1">
+                {cargos.map((cargo) => (
+                  <CargoChip key={cargo.id} cargo={cargo} />
+                ))}
+              </div>
+            )}
+            <ProfileNote text={member.customStatus} modal={modal} />
+            {activity && (
+              <div className="rounded-brutal border border-burn/40 bg-burn/[0.06] px-2.5 py-1.5">
                 <ActivityLine activity={activity} className={modal ? 'text-xs' : 'text-[11.5px]'} />
               </div>
-            )
-          }
-        >
-          {/* CARGOS. Ficam aqui, na identidade, e não junto das badges lá
-              embaixo: badge é o que a pessoa conquistou jogando; cargo é o que
-              ela É no grupo — quem rachou a impressora, quem opera a máquina.
-              Ordem de prioridade, que é a que o servidor manda. */}
-          {cargos.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1">
-              {cargos.map((cargo) => (
-                <CargoChip key={cargo.id} cargo={cargo} />
-              ))}
-            </div>
-          )}
-        </ProfileIdentity>
-
-        {/* --------------------------------------------------- GAMIFICAÇÃO */}
-        {gp &&
-          (modal ? (
-            <div className="flex flex-col gap-2">
-              <LevelStrip profile={gp} modal />
-              <StatsGrid profile={gp} />
-            </div>
-          ) : (
-            <CompactStats profile={gp} />
-          ))}
-
-        {gp?.languages && gp.languages.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5" aria-label="Línguas estudadas">
-            {gp.languages.map((l) => (
-              <Hint key={l.lang} label={`${LANG_NAME[l.lang]} · ${l.level}`}>
-                <span className="inline-flex">
-                  <Flag lang={l.lang} size={modal ? 18 : 14} />
-                </span>
-              </Hint>
-            ))}
+            )}
           </div>
         )}
 
-        {gp && gp.badges.length > 0 && (
-          <BadgesSection
-            profile={gp}
-            modal={modal}
-            // Fecha o perfil junto: o modal dele (z-perfil) fica acima do de
-            // conquistas (z-dialogo), e as conquistas abriam escondidas atrás.
-            onOpen={
-              overlays
-                ? (id?: string) => {
-                    overlays.openAchievements(id)
-                    onNavigate?.()
-                  }
-                : undefined
-            }
-          />
+        {printer ? (
+          <Tabs defaultValue="perfil" className="flex flex-col">
+            <TabsList>
+              <TabsTrigger value="perfil">Perfil</TabsTrigger>
+              <TabsTrigger value="impressoes">Impressões</TabsTrigger>
+            </TabsList>
+            {/* Quem rola é o modal inteiro, não a aba. */}
+            <TabsContent value="perfil" className="flex flex-col gap-5 overflow-visible">
+              {overview}
+            </TabsContent>
+            <TabsContent value="impressoes" className="overflow-visible">
+              <ProfilePrints userId={member.id} isSelf={isSelf} canQueue={can('print')} />
+            </TabsContent>
+          </Tabs>
+        ) : (
+          overview
         )}
-
-        {/* --------------------------------------------------------- SOBRE */}
-        <AboutSection
-          member={member}
-          modal={modal}
-          isSelf={isSelf}
-          onEdit={
-            isSelf && overlays
-              ? () => {
-                  overlays.openProfileEditor()
-                  onNavigate?.()
-                }
-              : undefined
-          }
-        />
-
-        {/* Xadrez só no modal: o popover é resumo, e o bloco do chess.com
-            (com formulário de vincular, no próprio) o deixava do tamanho da
-            janela. */}
-        {modal && <ChessBlock userId={member.id} isSelf={isSelf} open={open} />}
 
         {/* --------------------------------------------------------- RODAPÉ */}
         <footer
@@ -587,24 +628,33 @@ export function ProfileBody({
           </Button>
         )}
       </div>
+
+      {badgesOpen && <PersonAchievementsModal member={member} onClose={closeBadges} />}
     </div>
   )
 }
 
 // ============================================
-// IDENTIDADE (nome, @, título, recado) — sem contexto, reusado pelo editor
+// IDENTIDADE (nome, @, título) — sem contexto, reusado pelo editor
 // ============================================
 
 export type ProfileSize = 'modal' | 'phone' | 'popover'
 
+/** O nome acompanha a foto de cada moldura: 84, 104 e 128px de anel. */
+const NAME_SIZE: Record<ProfileSize, { normal: string; long: string }> = {
+  popover: { normal: 'text-2xl', long: 'text-lg' },
+  phone: { normal: 'text-[30px]', long: 'text-[22px]' },
+  modal: { normal: 'text-[38px]', long: 'text-[28px]' }
+}
+
+/** Acima disto o nome desce um tamanho, pra caber do lado da foto. */
+const LONG_NAME = 14
+
 /**
- * Nome, arroba, título e recado — o bloco que diz QUEM é, do jeito que a
- * pessoa escolheu aparecer. Sem contexto, pelo mesmo motivo do ProfileHero:
- * a prévia do editor desenha este mesmo componente com o que está sendo
- * digitado, então o que se vê editando é o que os outros vão ver.
- *
- * `children` entra entre a arroba e o recado (os cargos, no perfil);
- * `after` entra depois do recado (a atividade de jogo).
+ * Nome, arroba e título — o bloco que diz QUEM é, do lado da foto, do jeito
+ * que a pessoa escolheu aparecer. Sem contexto, pelo mesmo motivo do
+ * ProfileHero: a prévia do editor desenha este mesmo componente com o que
+ * está sendo digitado, então o que se vê editando é o que os outros vão ver.
  */
 export function ProfileIdentity({
   size,
@@ -618,10 +668,7 @@ export function ProfileIdentity({
   emoji2,
   titleId,
   titleName,
-  role,
-  customStatus,
-  children,
-  after
+  role
 }: {
   size: ProfileSize
   name: string
@@ -636,19 +683,16 @@ export function ProfileIdentity({
   titleId?: string | null
   titleName?: string | null
   role?: string
-  customStatus?: string | null
-  children?: React.ReactNode
-  after?: React.ReactNode
 }) {
   const modal = size !== 'popover'
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={cn('flex flex-col', modal ? 'gap-1.5' : 'gap-0.5')}>
       <p
         className={cn(
           // leading 1.2, e não `leading-none`: a Anton tem ascendente alta e o
           // `truncate` do nome (overflow hidden) decapitava as letras a 32px.
           'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-display leading-[1.2]',
-          size === 'modal' ? 'text-[32px]' : size === 'phone' ? 'text-[28px]' : 'text-xl'
+          name.length > LONG_NAME ? NAME_SIZE[size].long : NAME_SIZE[size].normal
         )}
         style={nameStyle(color)}
       >
@@ -661,7 +705,7 @@ export function ProfileIdentity({
           color={color}
           gradient={gradient}
           className={cn(
-            '-my-[0.2em] min-w-0 truncate py-[0.2em]',
+            '-my-[0.2em] line-clamp-2 min-w-0 py-[0.2em] [overflow-wrap:anywhere]',
             nameGradientClass(gradient, nameEffect === SUPREME_IDS.effect)
           )}
           style={nameStyle(color, gradient)}
@@ -698,23 +742,24 @@ export function ProfileIdentity({
           />
         )}
       </p>
-
-      {children}
-
-      {/* O RECADO é a única frase que a pessoa escolheu mostrar — vem
-          como fala, com a barra à esquerda, não como mais um dado. */}
-      {customStatus && (
-        <StatusText
-          text={customStatus}
-          className={cn(
-            'mt-1 inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-r-brutal border-l-2 border-acid/70 bg-void/60 py-1.5 pl-3 pr-3 text-foreground',
-            modal ? 'text-sm' : 'text-xs'
-          )}
-        />
-      )}
-
-      {after}
     </div>
+  )
+}
+
+/**
+ * O RECADO é a única frase que a pessoa escolheu mostrar — vem como fala, com
+ * a barra à esquerda, não como mais um dado. Também na prévia do editor.
+ */
+export function ProfileNote({ text, modal }: { text?: string | null; modal: boolean }) {
+  if (!text) return null
+  return (
+    <StatusText
+      text={text}
+      className={cn(
+        'inline-flex max-w-full flex-wrap items-center gap-0.5 self-start rounded-r-brutal border-l-2 border-acid/70 bg-void/60 py-1.5 pl-3 pr-3 text-foreground',
+        modal ? 'text-sm' : 'text-xs'
+      )}
+    />
   )
 }
 
@@ -917,6 +962,9 @@ function xpPercent(profile: GamificationProfile): number {
     : 0
 }
 
+/** Tudo que a pessoa tem, não só a carteira. API antiga só manda a carteira. */
+const murchosOf = (profile: GamificationProfile): number => profile.netWorth ?? profile.coins
+
 /** Nivel grande + barra de XP. E o cabecalho do painel RPG do modal. */
 function LevelStrip({ profile, modal }: { profile: GamificationProfile; modal?: boolean }) {
   const pct = xpPercent(profile)
@@ -971,8 +1019,8 @@ function StatsGrid({ profile }: { profile: GamificationProfile }) {
       <Stat
         icon={<MurchosIcon className="h-3.5 w-3.5 text-burn" />}
         label="Murchos"
-        value={formatCompact(profile.coins)}
-        sub="moeda da casa"
+        value={formatCompact(murchosOf(profile))}
+        sub={profile.netWorth != null ? 'patrimônio total' : 'na carteira'}
       />
       <Stat
         icon={
@@ -1036,9 +1084,9 @@ function CompactStats({ profile }: { profile: GamificationProfile }) {
     <div className="flex flex-col gap-1.5">
       <LevelStrip profile={profile} />
       <div className="flex items-center gap-3 px-1 font-mono text-xs tabular-nums">
-        <span className="flex items-center gap-1 text-burn" title="Murchos">
+        <span className="flex items-center gap-1 text-burn" title="Murchos: carteira, banco e itens">
           <MurchosIcon className="h-3.5 w-3.5" />
-          {formatCompact(profile.coins)}
+          {formatCompact(murchosOf(profile))}
         </span>
         <span
           className={cn(
@@ -1050,13 +1098,6 @@ function CompactStats({ profile }: { profile: GamificationProfile }) {
           <StreakIcon className="h-3.5 w-3.5" />
           {profile.streak}
         </span>
-        <span
-          className="ml-auto flex items-center gap-1 text-muted-foreground"
-          title="Partidas ganhas / jogadas"
-        >
-          <TrophyIcon className="h-3.5 w-3.5" />
-          {profile.gamesWon}/{profile.gamesPlayed}
-        </span>
       </div>
     </div>
   )
@@ -1067,99 +1108,81 @@ function CompactStats({ profile }: { profile: GamificationProfile }) {
 // ============================================
 
 /**
- * Vitrine na frente, grande e com o halo da raridade — e o que a pessoa
- * ESCOLHEU mostrar. O resto por data, menor, e um "+n" que abre o painel.
+ * A VITRINE: as 3 que a pessoa escolheu (ou as mais raras dela, ver
+ * lib/profile-showcase) e quantas ela tem do catálogo. A lista completa é
+ * outra janela, aberta só do perfil inteiro — o cartão é resumo.
  */
 function BadgesSection({
   profile,
   modal,
-  onOpen
+  onOpenAll
 }: {
   profile: GamificationProfile
   modal: boolean
-  onOpen?: (badgeId?: string) => void
+  onOpenAll?: () => void
 }) {
-  const showcase = profile.showcase ?? []
-  const pinned = showcase
-    .map((id) => profile.badges.find((b) => b.id === id))
-    .filter((b): b is (typeof profile.badges)[number] => !!b)
-  const others = profile.badges.filter((b) => !showcase.includes(b.id))
-  // 11 no modal: com as três da vitrine e o "+n", é o que cabe numa linha de
-  // 528px sem o "+n" cair sozinho na linha de baixo.
-  const limit = modal ? 11 : 6
-  const shownOthers = others.slice(0, Math.max(0, limit - pinned.length))
-  const rest = profile.badges.length - pinned.length - shownOthers.length
+  const badges = showcaseBadges(profile)
+  const total = profile.badgesTotal
 
   return (
     <section className="flex flex-col gap-2">
       <SectionHead
         title="Conquistas"
-        count={profile.badges.length}
+        count={total ? `${profile.badges.length}/${total}` : profile.badges.length}
         action={
-          onOpen && (
+          onOpenAll && (
             <button
               type="button"
-              onClick={() => onOpen()}
+              onClick={onOpenAll}
               className="inline-flex items-center gap-0.5 text-xs text-acid-text transition-colors hover:text-acid"
             >
-              ver todas
+              Ver todas
               <ChevronRight className="h-3 w-3" />
             </button>
           )
         }
       />
-      <div className="flex flex-wrap items-center gap-1.5">
-        {pinned.length > 0 && (
-          <div
-            className={cn(
-              'flex items-center gap-2',
-              modal && shownOthers.length > 0 && 'mr-1 border-r border-line pr-3'
-            )}
-          >
-            {pinned.map((badge) => (
+      {modal ? (
+        <ul className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
+          {badges.map((badge) => (
+            <li
+              key={badge.id}
+              className="flex min-w-0 items-center gap-2.5 rounded-brutal border border-line bg-void/60 p-2"
+            >
               <BadgeChip
-                key={badge.id}
                 badgeId={badge.id}
                 name={badge.name}
-                description={`${badge.description} · na vitrine`}
+                description={badge.description}
                 rarity={badge.rarity}
                 glow
-                className={modal ? 'h-11 w-11 border-2' : 'h-8 w-8 border-2'}
-                iconClassName={modal ? 'h-6 w-6' : 'h-4 w-4'}
-                onClick={onOpen && (() => onOpen(badge.id))}
+                className="h-11 w-11 border-2"
+                iconClassName="h-6 w-6"
               />
-            ))}
-          </div>
-        )}
-        {shownOthers.map((badge) => (
-          <BadgeChip
-            key={badge.id}
-            badgeId={badge.id}
-            name={badge.name}
-            description={badge.description}
-            rarity={badge.rarity}
-            className={modal ? 'h-8 w-8' : 'h-7 w-7'}
-            iconClassName={modal ? 'h-4 w-4' : undefined}
-            onClick={onOpen && (() => onOpen(badge.id))}
-          />
-        ))}
-        {rest > 0 &&
-          (onOpen ? (
-            <button
-              type="button"
-              onClick={() => onOpen()}
-              className={cn(
-                'flex items-center justify-center rounded-brutal border border-dashed border-line font-mono text-[11.5px] text-muted-foreground transition-colors hover:border-acid/60 hover:text-acid',
-                modal ? 'h-8 min-w-8 px-1.5' : 'h-7 min-w-7 px-1'
-              )}
-              title="Ver todas as conquistas"
-            >
-              +{rest}
-            </button>
-          ) : (
-            <span className="font-mono text-[11.5px] text-muted-foreground">+{rest}</span>
+              <div className="min-w-0">
+                <p className="line-clamp-2 text-xs font-semibold leading-tight text-foreground">{badge.name}</p>
+                <p className="truncate text-[11px]" style={{ color: RARITY_COLOR[badge.rarity] }}>
+                  {RARITY_LABEL[badge.rarity]}
+                </p>
+              </div>
+            </li>
           ))}
-      </div>
+        </ul>
+      ) : (
+        <div className="flex items-center gap-2">
+          {badges.map((badge) => (
+            <BadgeChip
+              key={badge.id}
+              badgeId={badge.id}
+              name={badge.name}
+              description={badge.description}
+              rarity={badge.rarity}
+              glow
+              className="h-10 w-10 border-2"
+              iconClassName="h-5 w-5"
+            />
+          ))}
+        </div>
+      )}
     </section>
   )
 }
@@ -1169,17 +1192,15 @@ function BadgesSection({
 // ============================================
 
 /**
- * Bio, hora local, aniversario, jogos, links e Riot ID.
- *
- * A HORA vem com a diferença em relação a quem está olhando: saber que são
- * 04:12 pra alguém só ajuda depois de fazer a conta de cabeça, e a pergunta
- * real antes de chamar pra call é "ele tá acordado?".
+ * Sobre (bio, links, Riot ID), Aniversário, Futebol e Jogos — cada um com o
+ * seu título, e só o que a pessoa preencheu.
  *
  * O ANIVERSÁRIO é comparado no fuso DA PESSOA (ver lib/profile-extras.ts): às
- * 22h de Lisboa já é o dia seguinte lá, e o aniversário é dela.
+ * 22h de Lisboa já é o dia seguinte lá, e o aniversário é dela. A hora local
+ * em si não aparece mais.
  *
- * A seção inteira some quando não tem nada — menos no PRÓPRIO perfil, onde
- * vira o convite pra preencher.
+ * Sem nada preenchido some tudo — menos no PRÓPRIO perfil, onde vira o
+ * convite pra preencher.
  */
 function AboutSection({
   member,
@@ -1194,8 +1215,6 @@ function AboutSection({
 }) {
   const links = parseLinks(member.links)
   const games = parseFavoriteGames(member.favoriteGames)
-  const localTime = localTimeIn(member.timezone)
-  const diff = hourDifference(member.timezone)
   const birthdayLabel = formatBirthday(member.birthday)
   const birthdayToday = isBirthdayToday(member.birthday, member.timezone)
   const riotId = member.riotGameName
@@ -1204,8 +1223,8 @@ function AboutSection({
   // Time do coração (tela de futebol); fora do provider (janela própria), some.
   const time = useFutebolOpcional()?.torcidas[member.id] ?? null
 
-  const hasFacts = !!localTime || !!birthdayLabel || games.length > 0 || !!time
-  const empty = !member.bio && !hasFacts && links.length === 0 && !riotId
+  const hasAbout = !!member.bio || (modal && (links.length > 0 || !!riotId))
+  const empty = !hasAbout && !birthdayLabel && !time && games.length === 0
 
   if (empty) {
     if (!isSelf || !modal || !onEdit) return null
@@ -1217,7 +1236,7 @@ function AboutSection({
           onClick={onEdit}
           className="flex items-center justify-between gap-3 rounded-brutal border border-dashed border-line px-3 py-2.5 text-left text-xs text-muted-foreground transition-colors hover:border-acid/60 hover:text-foreground"
         >
-          <span>Conte algo sobre você: bio, aniversário, fuso, jogos e links aparecem aqui.</span>
+          <span>Conte algo sobre você: bio, aniversário, jogos e links aparecem aqui.</span>
           <Pencil className="h-3.5 w-3.5 shrink-0" />
         </button>
       </section>
@@ -1225,100 +1244,95 @@ function AboutSection({
   }
 
   return (
-    <section className="flex flex-col gap-2">
-      <SectionHead title="Sobre" />
+    <>
+      {hasAbout && (
+        <section className="flex flex-col gap-2">
+          <SectionHead title="Sobre" />
 
-      {member.bio && (
-        <p
-          className={cn(
-            'whitespace-pre-wrap leading-relaxed text-foreground/90',
-            modal ? 'text-sm' : 'line-clamp-4 text-xs'
+          {member.bio && (
+            <p
+              className={cn(
+                'whitespace-pre-wrap leading-relaxed text-foreground/90',
+                modal ? 'text-sm' : 'line-clamp-4 text-xs'
+              )}
+            >
+              {member.bio}
+            </p>
           )}
-        >
-          {member.bio}
-        </p>
+
+          {modal && links.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {links.map((link, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => openExternal(link.url)}
+                  title={link.url}
+                  className={cn(
+                    'inline-flex max-w-full items-center gap-1.5 rounded-brutal border border-line bg-void/60 px-2.5 py-1 text-xs text-acid-text',
+                    'transition-colors hover:border-acid/60 hover:text-acid'
+                  )}
+                >
+                  <ExternalLink className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{link.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {modal && riotId && (
+            <p
+              className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground"
+              title="Riot ID lido do cliente do LoL"
+            >
+              <Swords className="h-3 w-3 shrink-0" aria-hidden />
+              {riotId}
+            </p>
+          )}
+        </section>
       )}
 
-      {hasFacts && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {localTime && (
-            <Fact
-              icon={<Clock className="h-3 w-3" />}
-              hint={
-                diff === null
-                  ? 'Mesmo fuso que o seu'
-                  : `${Math.abs(diff)}h ${diff > 0 ? 'à frente' : 'atrás'} de você`
-              }
-            >
-              {localTime}
-              {diff !== null && (
-                <span className="text-muted-foreground">
-                  {' '}
-                  ({diff > 0 ? '+' : '−'}
-                  {Math.abs(diff)}h)
-                </span>
-              )}
-            </Fact>
-          )}
+      {(birthdayLabel || time) && (
+        <div className={cn('grid gap-3', birthdayLabel && time && 'grid-cols-2')}>
           {birthdayLabel && (
-            <Fact
-              icon={<Cake className="h-3 w-3" />}
-              tone={birthdayToday ? 'burn' : undefined}
-              hint={birthdayToday ? 'É HOJE. Dá os parabéns.' : 'Aniversário'}
-            >
-              {birthdayToday ? 'aniversário é hoje!' : birthdayLabel}
-            </Fact>
+            <section className="flex min-w-0 flex-col items-start gap-2">
+              <SectionHead title="Aniversário" />
+              <Fact
+                icon={<Cake className="h-3 w-3" />}
+                tone={birthdayToday ? 'burn' : undefined}
+                hint={birthdayToday ? 'É HOJE. Dá os parabéns.' : undefined}
+              >
+                {birthdayToday ? 'é hoje!' : birthdayLabel}
+              </Fact>
+            </section>
           )}
           {time && (
-            <Fact
-              icon={<Escudo src={time.teamLogo} sigla={time.teamAbbr} cor={time.teamColor} className="h-3.5 w-3.5 text-[11px]" />}
-              hint="Time do coração"
-            >
-              {time.teamName}
-            </Fact>
+            <section className="flex min-w-0 flex-col items-start gap-2">
+              <SectionHead title="Futebol" />
+              <Fact
+                icon={<Escudo src={time.teamLogo} sigla={time.teamAbbr} cor={time.teamColor} className="h-3.5 w-3.5 text-[11px]" />}
+                hint="Time do coração"
+              >
+                <span className="truncate">{time.teamName}</span>
+              </Fact>
+            </section>
           )}
-          {games.map((game) => (
-            <Fact
-              key={game}
-              icon={<GameIcon game={game} className="h-3 w-3" />}
-              hint={gameLabel(game)}
-            >
-              {modal ? gameLabel(game) : null}
-            </Fact>
-          ))}
         </div>
       )}
 
-      {modal && links.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {links.map((link, index) => (
-            <button
-              key={index}
-              type="button"
-              onClick={() => openExternal(link.url)}
-              title={link.url}
-              className={cn(
-                'inline-flex max-w-full items-center gap-1.5 rounded-brutal border border-line bg-void/60 px-2.5 py-1 text-xs text-acid-text',
-                'transition-colors hover:border-acid/60 hover:text-acid'
-              )}
-            >
-              <ExternalLink className="h-3 w-3 shrink-0" />
-              <span className="truncate">{link.name}</span>
-            </button>
-          ))}
-        </div>
+      {games.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <SectionHead title="Jogos" />
+          <div className="flex flex-wrap items-center gap-1.5">
+            {games.map((game) => (
+              <Fact key={game} icon={<GameIcon game={game} className="h-3 w-3" />} hint={gameLabel(game)}>
+                {modal ? gameLabel(game) : null}
+              </Fact>
+            ))}
+          </div>
+        </section>
       )}
-
-      {modal && riotId && (
-        <p
-          className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground"
-          title="Riot ID lido do cliente do LoL"
-        >
-          <Swords className="h-3 w-3 shrink-0" aria-hidden />
-          {riotId}
-        </p>
-      )}
-    </section>
+    </>
   )
 }
 
@@ -1337,7 +1351,7 @@ function Fact({
     <span
       title={hint}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-brutal border border-line bg-void/60 px-2 py-1 text-xs tabular-nums',
+        'inline-flex max-w-full items-center gap-1.5 rounded-brutal border border-line bg-void/60 px-2 py-1 text-xs tabular-nums',
         tone === 'burn' ? 'border-burn/50 font-semibold text-burn' : 'text-foreground'
       )}
     >
@@ -1355,7 +1369,7 @@ function SectionHead({
   action
 }: {
   title: string
-  count?: number
+  count?: number | string
   action?: React.ReactNode
 }) {
   return (

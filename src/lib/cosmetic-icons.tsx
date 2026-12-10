@@ -117,7 +117,9 @@ export function BadgeChip({
     className
   )
   const style: React.CSSProperties = {
-    borderColor: halo ? halo.ring : `${color}66`,
+    // O anel do supremo é transparente: na lojinha quem desenha é a classe
+    // .rarity-supreme-card. Aqui, sem ela, a mais rara ficaria sem borda.
+    borderColor: halo && tier !== 'supreme' ? halo.ring : `${color}${halo ? 'b3' : '66'}`,
     color,
     ...(halo ? { background: halo.wash } : {}),
     ...(halo && halo.glow !== 'none' ? { boxShadow: halo.glow } : {})

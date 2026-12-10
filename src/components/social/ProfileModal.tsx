@@ -107,7 +107,8 @@ export function ProfileModal() {
             dispara a busca da gamificacao la dentro. `onNavigate` fecha o
             perfil quando a pessoa sai dele por uma acao (mensagem, editar,
             lojinha) — a tela nova nao pode nascer atras deste veu. */}
-        <ProfileBody member={member} open variant="modal" onNavigate={closeProfile} />
+        {/* `key`: outra pessoa começa do zero, na aba Perfil. */}
+        <ProfileBody key={member.id} member={member} open variant="modal" onNavigate={closeProfile} />
       </div>
     </div>
   )
