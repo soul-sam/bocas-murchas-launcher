@@ -103,6 +103,25 @@ async function send<T>(
   return res.json()
 }
 
+/**
+ * GET autenticado que devolve o arquivo cru (não JSON). Um `<a href>` direto
+ * não serve: a rota exige o Bearer, e link não manda cabeçalho.
+ */
+export async function downloadFile(
+  endpoint: string,
+  token: string | null
+): Promise<{ blob: Blob; disposition: string | null }> {
+  const res = await fetch(`${API_BASE}${endpoint}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined
+  })
+  if (!res.ok) {
+    if (res.status === 401 && token) unauthorizedHandler?.()
+    const body = await res.json().catch(() => ({ error: 'Falha no download' }))
+    throw new ApiError(res.status, body.error || `HTTP ${res.status}`)
+  }
+  return { blob: await res.blob(), disposition: res.headers.get('Content-Disposition') }
+}
+
 /** Upload usa FormData: nao pode mandar Content-Type manual (o boundary se perde). */
 export async function upload<T>(
   endpoint: string,

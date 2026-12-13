@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock,
+  Download,
   GripVertical,
   History,
   Hourglass,
@@ -1170,6 +1171,15 @@ function QueueCard({
     return rowAction(job, () => printApi.cancel(token, job.id), 'Não deu pra tirar da fila')
   }
 
+  /** Operador local baixa o G-code pra conferir as configurações no fatiador. */
+  function downloadGcode(job: PrintQueueItem): Promise<void> {
+    return rowAction(
+      job,
+      () => printApi.downloadGcode(token, job.id, `${job.title || 'peca'}.gcode`),
+      'Não deu pra baixar o arquivo'
+    )
+  }
+
   /** "Tanto faz a cor": manda com o filamento que está carregado. */
   function filamentOk(job: PrintQueueItem): Promise<void> {
     return rowAction(job, () => printApi.filamentOk(token, job.id), 'Não deu pra liberar a cor')
@@ -1569,6 +1579,20 @@ function QueueCard({
                       ~{new Date(job.etaStartAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   ) : null}
+
+                  {/* Operador local confere as configurações no fatiador antes de deixar rodar. */}
+                  {canLocal && (
+                    <button
+                      type="button"
+                      title="Baixar o G-code pra conferir as configurações"
+                      aria-label="Baixar o G-code"
+                      onClick={() => void downloadGcode(job)}
+                      disabled={busy === job.id}
+                      className="shrink-0 rounded-brutal p-1.5 text-muted-foreground transition-colors hover:bg-acid/10 hover:text-acid-text disabled:opacity-50"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                    </button>
+                  )}
 
                   {/* Quem opera não sobe a própria peça (o servidor também barra), salvo o operador local. */}
                   {canOperate && !job.pinned && (!mine || canLocal) && (

@@ -67,6 +67,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.7.0',
+    date: '2026-12-13',
+    categories: ['impressora'],
+    headline: 'Operador baixa o G-code da fila',
+    items: [
+      'Quem opera a impressora agora tem um botão de download em cada peça da fila: baixa o G-code pra abrir no fatiador e conferir as configurações antes de deixar rodar.'
+    ]
+  },
+  {
     version: '2.6.1',
     date: '2026-12-10',
     categories: ['impressora'],

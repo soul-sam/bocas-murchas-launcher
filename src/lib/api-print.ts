@@ -1,4 +1,5 @@
-import { request, upload, uploadWithProgress } from './api'
+import { downloadFile, request, upload, uploadWithProgress } from './api'
+import { filenameFromDisposition } from './download-name'
 
 /**
  * G-code é texto e comprime ~6× — a API conta com isso (o teto de upload é do
@@ -653,6 +654,26 @@ export const printApi = {
       token,
       body: JSON.stringify(options.forOwner ? { forOwner: true } : {})
     }),
+
+  /**
+   * Baixa o G-code da peça (só operador local/admin — o servidor barra o
+   * resto) pra conferir as configurações no fatiador. Abre o "salvar como".
+   */
+  downloadGcode: async (token: string | null, jobId: string, fallbackName: string): Promise<void> => {
+    const { blob, disposition } = await downloadFile(`/print/jobs/${jobId}/file`, token)
+    const url = URL.createObjectURL(blob)
+    try {
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filenameFromDisposition(disposition, fallbackName)
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+    } finally {
+      // Dá tempo do navegador começar a gravar antes de soltar o blob.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    }
+  },
 
   /** "Tanto faz a cor": libera a peça travada por filamento diferente. */
   filamentOk: (token: string | null, jobId: string) =>
