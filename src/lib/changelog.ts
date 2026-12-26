@@ -67,6 +67,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.9.0',
+    date: '2026-12-26',
+    headline: 'Retrospectiva 2026, sua e do grupo, ao vivo',
+    items: [
+      'Botão "Retrospectiva 2026" no topo do chat, até o fim do ano: o seu horário nobre num mapa da semana, o ano mês a mês, a maior maratona de call, a palavra que é SUA, quantas vezes você riu por escrito, o seu fã número 1 e o seu arquétipo.',
+      'Retrospectiva do grupo ao vivo: quando lançada, abre na tela de todo mundo que está com o Murchas aberto, no mesmo slide, com os prêmios do ano um por um (tagarela, coruja, maior kkkk, sumido do ano e outros).',
+      'Saiu da apresentação? O "AO VIVO" no topo do chat leva de volta pro slide em que a turma está.'
+    ]
+  },
+  {
     version: '2.8.0',
     date: '2026-12-26',
     categories: ['jogos'],

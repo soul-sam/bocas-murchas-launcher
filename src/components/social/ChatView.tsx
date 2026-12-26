@@ -31,6 +31,7 @@ import { ChannelGlyph } from './ChannelGlyph'
 import { MessageComposer } from './MessageComposer'
 import { DropComposer } from './DropComposer'
 import { LolPanel } from './lol/LolPanel'
+import { RetroHeaderButton } from './retro/RetroHeaderButton'
 
 /** Mensagens seguidas do mesmo autor em até 5 min viram um bloco só. */
 const GROUP_WINDOW_MS = 5 * 60_000
@@ -333,6 +334,10 @@ export function ChatView() {
             `shrink-0` fazia a fileira empurrar o nome do canal pra fora em vez
             de ceder. No celular ela corre pro lado; no PC nada muda. */}
         <div className="ml-auto flex shrink-0 items-center gap-0.5 max-sm:min-w-0 max-sm:shrink max-sm:overflow-x-auto max-sm:[&::-webkit-scrollbar]:hidden max-sm:[&>*]:shrink-0">
+          {/* Retrospectiva: o convite de dezembro, o "AO VIVO" da apresentação
+              do grupo e, pra admin, o botão de lançar. Some sozinho na virada. */}
+          <RetroHeaderButton />
+
           {/* O canal de sugestões tem os DOIS botões que ele precisa e que
               nenhum outro canal precisa: o quadro (todas as sugestões, do mais
               votado pro menos) e o de mandar uma. É o que faz dele um canal

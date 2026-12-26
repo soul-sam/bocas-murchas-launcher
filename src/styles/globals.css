@@ -1330,3 +1330,78 @@ html.motion-idle .animate-pulse {
     scroll-behavior: auto;
   }
 }
+
+/* ==========================================================================
+   RETROSPECTIVA — entrada de slide, números que sobem, barras que crescem,
+   mapa de calor que acende, confete e o botão brilhando no cabeçalho.
+   `--d` é o atraso de cada peça (stagger), posto inline pelo componente.
+   ========================================================================== */
+@keyframes retro-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes retro-pop {
+  0% { opacity: 0; transform: scale(0.55); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes retro-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes retro-cell {
+  from { opacity: 0; transform: scale(0.2); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes retro-shimmer {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+@keyframes retro-fall {
+  0% { opacity: 0; transform: translate3d(0, -20px, 0) rotate(0deg); }
+  10% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--dx, 0px), 520px, 0) rotate(var(--rot, 540deg)); }
+}
+@keyframes retro-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(var(--neon-rgb) / 0); }
+  50% { box-shadow: 0 0 18px 2px rgb(var(--neon-rgb) / 0.35); }
+}
+.retro-in { animation: retro-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+.retro-pop { animation: retro-pop 720ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; animation-delay: var(--d, 0ms); }
+.retro-grow { transform-origin: bottom; animation: retro-grow 760ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+.retro-cell { animation: retro-cell 380ms ease-out both; animation-delay: var(--d, 0ms); }
+.retro-glow { animation: retro-glow 2.4s ease-in-out infinite; }
+.retro-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgb(var(--neon-rgb) / 0.16),
+    hsl(var(--burn) / 0.28),
+    rgb(var(--neon-rgb) / 0.16),
+    hsl(var(--burn) / 0.28)
+  );
+  background-size: 200% 100%;
+  animation: retro-shimmer 4s linear infinite;
+}
+.retro-gradient-text {
+  background-image: linear-gradient(90deg, hsl(var(--acid)), hsl(var(--burn)), hsl(var(--acid)));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: retro-shimmer 5s linear infinite;
+}
+.retro-confetti > span {
+  position: absolute;
+  top: 0;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  animation: retro-fall var(--t, 2.6s) cubic-bezier(0.25, 0.6, 0.4, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .retro-in, .retro-pop, .retro-grow, .retro-cell, .retro-glow, .retro-shimmer, .retro-gradient-text {
+    animation: none;
+  }
+  .retro-confetti { display: none; }
+}

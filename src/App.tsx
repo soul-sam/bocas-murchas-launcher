@@ -63,6 +63,7 @@ import { EventComposer } from '@/components/social/EventComposer'
 import { PartyComposer } from '@/components/social/PartyComposer'
 import { SmokeComposer } from '@/components/social/SmokeComposer'
 import { ClipComposer } from '@/components/social/ClipComposer'
+import { LiveRetro } from '@/components/social/retro/LiveRetro'
 import { DropHost } from '@/components/social/DropHost'
 import { PartyCallPrompt } from '@/components/social/PartyCallPrompt'
 import { BoardInvitePrompt } from '@/components/board/BoardInvitePrompt'
@@ -343,6 +344,10 @@ function GlobalOverlays() {
       <WhenOpen open={wrappedOpen}>
         <WrappedModal />
       </WhenOpen>
+      {/* Retrospectiva AO VIVO: um admin lança e todo mundo vê o ano do grupo
+          no mesmo slide. Sempre montada (escuta o socket); depois da sua, pra
+          ficar por cima se as duas abrirem. */}
+      <LiveRetro />
       {/* Banners: drops de admin e "tem gente do grupo no seu lobby". */}
       <DropHost />
       <PartyCallPrompt />

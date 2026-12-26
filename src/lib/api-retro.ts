@@ -180,6 +180,57 @@ export interface UserWrapped {
 
   rank: number
   of: number
+
+  // --- v2: as heurísticas de fim de ano. Opcionais: linha antiga não tem. ---
+  v?: number
+  words?: number
+  wordOfYear?: { word: string; count: number } | null
+  topWords?: Array<{ word: string; count: number }>
+  laughs?: number
+  longestLaugh?: number
+  topEmoji?: { emoji: string; count: number } | null
+  /** 168 casas: `weekday * 24 + hora`, no relógio de São Paulo. */
+  rhythm?: number[]
+  months?: number[]
+  streak?: WrappedDayRun | null
+  gap?: WrappedDayRun | null
+  marathon?: { minutes: number; startedAt: string } | null
+  firstMessage?: { content: string; at: string; channelName: string | null } | null
+  reactionsGiven?: number
+  reactionsReceived?: number
+  favoriteReaction?: { emoji: string; count: number } | null
+  topFan?: (WrappedPerson & { count: number }) | null
+  persona?: WrappedPersona
+  table?: {
+    pokerHands: number
+    pokerNet: number
+    boardGames: number
+    boardWins: number
+    /** Opcionais: só vêm quando o quiz e o hall de citações existem no servidor. */
+    quizWins?: number
+    quizCorrect?: number
+    quotes?: number
+  }
+}
+
+export interface WrappedDayRun {
+  days: number
+  from: string
+  to: string
+}
+
+export interface WrappedPersona {
+  key: string
+  /** Quantas vezes a média do grupo. */
+  ratio: number
+  also: string | null
+}
+
+export interface WrappedAward {
+  key: string
+  person: WrappedPerson
+  value: number
+  detail?: string
 }
 
 export interface GroupWrapped {
@@ -200,7 +251,37 @@ export interface GroupWrapped {
   topMessage: WrappedMessage | null
   topClip: WrappedClip | null
   topPair: { a: WrappedPerson; b: WrappedPerson; minutes: number } | null
+
+  // --- v2 ---
+  v?: number
+  words?: number
+  topWords?: Array<{ word: string; count: number }>
+  laughs?: number
+  topEmoji?: { emoji: string; count: number } | null
+  rhythm?: number[]
+  months?: number[]
+  reactions?: number
+  busiestChannel?: { name: string; messages: number } | null
+  firstMessage?: (WrappedMessage & { avatar: string | null }) | null
+  awards?: WrappedAward[]
+  personas?: Array<WrappedPerson & { persona: WrappedPersona }>
 }
+
+// ============================================
+// AO VIVO
+// ============================================
+
+/** Estado da apresentação ao vivo (ver api lib/wrapped-live.ts). */
+export type WrappedLive =
+  | { active: false }
+  | {
+      active: true
+      id: string
+      year: number
+      index: number
+      by: { id: string; displayName: string }
+      startedAt: string
+    }
 
 export type Wrapped = UserWrapped | GroupWrapped
 
@@ -239,6 +320,37 @@ export const retro = {
       token
     })
     return res?.wrapped ?? null
+  },
+
+  async live(token: string): Promise<WrappedLive> {
+    const res = await request<{ live: WrappedLive }>('/gamification/wrapped-live', { token })
+    return res?.live ?? { active: false }
+  },
+
+  /**
+   * Lança pro grupo (só admin). O servidor recalcula o ano antes de avisar
+   * todo mundo — leva uns segundos, e o botão precisa dizer isso.
+   */
+  async startLive(token: string, year: number): Promise<WrappedLive> {
+    const res = await request<{ live: WrappedLive }>('/gamification/wrapped-live', {
+      token,
+      method: 'POST',
+      body: JSON.stringify({ year })
+    })
+    return res.live
+  },
+
+  async liveSlide(token: string, index: number): Promise<WrappedLive> {
+    const res = await request<{ live: WrappedLive }>('/gamification/wrapped-live/slide', {
+      token,
+      method: 'POST',
+      body: JSON.stringify({ index })
+    })
+    return res.live
+  },
+
+  async stopLive(token: string): Promise<void> {
+    await request('/gamification/wrapped-live', { token, method: 'DELETE' })
   }
 }
 
