@@ -3,6 +3,7 @@ import { Landmark, X, ScrollText } from 'lucide-react'
 import { BetIcon, MedalIcon, ShopIcon, TrophyIcon } from '@/lib/bocas-icons'
 import { PokerIcon } from '@/components/poker/PokerGlyphs'
 import { FutebolIcon } from '@/components/futebol/FutebolGlyphs'
+import { MegaIcon } from '@/components/mega/Bolas'
 import type { IconComponent } from '@/lib/icon-component'
 import { cn } from '@/lib/utils'
 import { useLayout } from '@/lib/layout-context'
@@ -25,7 +26,7 @@ import { useGamification } from '@/lib/gamification-context'
  * sair do ranking e cair nas apostas é um passeio.
  */
 
-export type ArenaItem = 'ranking' | 'wagers' | 'bank' | 'poker' | 'futebol' | 'achievements' | 'shop' | 'recap'
+export type ArenaItem = 'ranking' | 'wagers' | 'bank' | 'poker' | 'futebol' | 'mega' | 'achievements' | 'shop' | 'recap'
 
 export const ARENA_ICON: Record<ArenaItem, IconComponent> = {
   ranking: TrophyIcon,
@@ -37,6 +38,8 @@ export const ARENA_ICON: Record<ArenaItem, IconComponent> = {
   poker: PokerIcon,
   // Futebol também é TELA (pages/FutebolPage, rota /futebol).
   futebol: FutebolIcon,
+  // Bolão da Mega também é TELA (pages/MegaPage, rota /mega).
+  mega: MegaIcon,
   achievements: MedalIcon,
   shop: ShopIcon,
   recap: ScrollText
@@ -48,6 +51,7 @@ export const ARENA_LABEL: Record<ArenaItem, string> = {
   bank: 'Banco',
   poker: 'Pôquer',
   futebol: 'Futebol',
+  mega: 'Bolão da Mega',
   achievements: 'Conquistas',
   shop: 'Lojinha',
   recap: 'Recap'

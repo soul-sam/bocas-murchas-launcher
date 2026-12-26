@@ -100,6 +100,7 @@ const BoardPage = named(() => import('@/pages/BoardPage'), 'BoardPage')
 const GameHallPage = named(() => import('@/pages/GameHallPage'), 'GameHallPage')
 const LolPage = named(() => import('@/pages/LolPage'), 'LolPage')
 const FutebolPage = named(() => import('@/pages/FutebolPage'), 'FutebolPage')
+const MegaPage = named(() => import('@/pages/MegaPage'), 'MegaPage')
 const LinguaPage = named(() => import('@/pages/LinguaPage'), 'LinguaPage')
 const NovidadesPage = named(() => import('@/pages/NovidadesPage'), 'NovidadesPage')
 const PrintPage = named(() => import('@/pages/PrintPage'), 'PrintPage')
@@ -586,6 +587,7 @@ export function App() {
                             <Route path="/jogos" element={<GameHallPage />} />
                             <Route path="/lol" element={<LolPage />} />
                             <Route path="/futebol" element={<FutebolPage />} />
+                            <Route path="/mega" element={<MegaPage />} />
                             <Route path="/lingua" element={<LinguaPage />} />
                             <Route path="/novidades" element={<NovidadesPage />} />
                             <Route path="/xadrez" element={<BoardPage game="chess" />} />

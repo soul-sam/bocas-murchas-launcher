@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { GameIcon, ShopIcon } from '@/lib/bocas-icons'
 import { GameIcon as GameGlyph } from './GameIcon'
+import { MegaIcon } from '@/components/mega/Bolas'
 import { cn } from '@/lib/utils'
 import { useChat } from '@/lib/chat-context'
 import { useVoice } from '@/lib/voice-context'
@@ -169,6 +170,15 @@ export function QuickSwitcher() {
       icon: <GameGlyph game="futebol" className="h-3.5 w-3.5" />,
       keywords: 'futebol brasileirao serie a b copa do brasil libertadores sul-americana tabela placar palpite bolao gol time',
       run: () => navigate('/futebol')
+    })
+
+    list.push({
+      id: 'cmd:mega',
+      label: 'Bolão da Mega',
+      hint: 'Mega da Virada: cotas, números e compra',
+      icon: <MegaIcon className="h-3.5 w-3.5" />,
+      keywords: 'bolao bolão mega sena virada loteria caixa numeros dezenas cota pix surpresinha',
+      run: () => navigate('/mega')
     })
 
     list.push({

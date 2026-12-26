@@ -156,6 +156,12 @@ export function ArenaRail() {
       )
     },
     {
+      id: 'mega',
+      active: pathname === '/mega',
+      run: () => navigate('/mega'),
+      hint: 'Bolão da Mega da Virada: tô dentro ou tô fora, escolher os números, carrinhos pra comprar na Caixa e conferência.'
+    },
+    {
       id: 'achievements',
       active: achievementsOpen,
       run: () => openAchievements(),
@@ -255,6 +261,7 @@ export function ArenaRail() {
       />
 
       <RailSingle item={byId.get('futebol')!} />
+      <RailSingle item={byId.get('mega')!} />
     </>
   )
 }

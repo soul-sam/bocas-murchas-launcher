@@ -67,6 +67,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '2.8.0',
+    date: '2026-12-26',
+    categories: ['jogos'],
+    headline: 'Bolão da Mega da Virada',
+    items: [
+      'Novo trevo na barra da esquerda: o Bolão da Mega. Diga se está dentro ou fora, escolha quantas cotas e pague no Pix de quem organiza.',
+      'Cada um marca os próprios números no volante (de 6 a 20 dezenas) até o valor das suas cotas, com o preço aparecendo na hora. Surpresinha e colar números também valem.',
+      'Quando o bolão fecha, os jogos viram carrinhos de até R$ 500 (o teto por dia do site da Caixa), com botão de copiar e de abrir o site oficial. Quem compra marca "Comprei".',
+      'Depois do sorteio, o resultado vem da Caixa e cada jogo acende as dezenas que bateram.'
+    ]
+  },
+  {
     version: '2.7.0',
     date: '2026-12-13',
     categories: ['impressora'],
